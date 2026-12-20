@@ -1,0 +1,322 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Worlds in Motion — Terrain Engine Test</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font:14px system-ui}canvas{display:block}#top{position:fixed;top:16px;left:18px;z-index:2}#top b{display:block;font-size:17px;letter-spacing:.08em}#note{position:fixed;top:58px;left:18px;max-width:330px;color:#a9bad2;font-size:12px}#panel{position:fixed;left:12px;right:12px;bottom:12px;z-index:2;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;border:1px solid #26364d;border-radius:14px;background:#091323ef}label{display:flex;gap:6px;align-items:center;color:#c7d5e8;font-size:12px}input{width:90px}button{border:1px solid #3b5270;border-radius:8px;background:#172840;color:white;padding:8px 12px}</style></head><body><div id="top"><b>WORLDS IN MOTION</b>Terrain engine experiment</div><div id="note">Separate development preview using the MIT-licensed procedural planet shader. Not the live game.</div><div id="panel"><label>Relief <input id="relief" type="range" min=".3" max="2.2" step=".01" value="1.19"><span id="rv">1.19</span></label><label>Ruggedness <input id="rugged" type="range" min="1" max="4" step=".1" value="2.6"><span id="gv">2.6</span></label><label>Detail <input id="detail" type="range" min=".25" max="1.2" step=".01" value=".6"><span id="dv">.60</span></label><label>Ocean level <input id="ocean" type="range" min="-.12" max=".08" step=".002" value="-.016"><span id="ov">-.016</span></label><button id="reset">Reset terrain</button></div>
+<script type="x-shader/x-vertex" id="noise-functions">
+    const float PI = 3.14159265;
+
+    //	Simplex 3D Noise 
+    //	by Ian McEwan, Ashima Arts
+    //
+    vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+    vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+
+    // 
+    float simplex3(vec3 v) { 
+      const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
+      const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
+
+      // First corner
+      vec3 i  = floor(v + dot(v, C.yyy) );
+      vec3 x0 =   v - i + dot(i, C.xxx) ;
+
+      // Other corners
+      vec3 g = step(x0.yzx, x0.xyz);
+      vec3 l = 1.0 - g;
+      vec3 i1 = min( g.xyz, l.zxy );
+      vec3 i2 = max( g.xyz, l.zxy );
+
+      //  x0 = x0 - 0. + 0.0 * C 
+      vec3 x1 = x0 - i1 + 1.0 * C.xxx;
+      vec3 x2 = x0 - i2 + 2.0 * C.xxx;
+      vec3 x3 = x0 - 1. + 3.0 * C.xxx;
+
+      // Permutations
+      i = mod(i, 289.0 ); 
+      vec4 p = permute( permute( permute( 
+                i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
+              + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) 
+              + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+
+      // Gradients
+      // ( N*N points uniformly over a square, mapped onto an octahedron.)
+      float n_ = 1.0/7.0; // N=7
+      vec3  ns = n_ * D.wyz - D.xzx;
+
+      vec4 j = p - 49.0 * floor(p * ns.z *ns.z);  //  mod(p,N*N)
+
+      vec4 x_ = floor(j * ns.z);
+      vec4 y_ = floor(j - 7.0 * x_ );    // mod(j,N)
+
+      vec4 x = x_ *ns.x + ns.yyyy;
+      vec4 y = y_ *ns.x + ns.yyyy;
+      vec4 h = 1.0 - abs(x) - abs(y);
+
+      vec4 b0 = vec4( x.xy, y.xy );
+      vec4 b1 = vec4( x.zw, y.zw );
+
+      vec4 s0 = floor(b0)*2.0 + 1.0;
+      vec4 s1 = floor(b1)*2.0 + 1.0;
+      vec4 sh = -step(h, vec4(0.0));
+
+      vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
+      vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
+
+      vec3 p0 = vec3(a0.xy,h.x);
+      vec3 p1 = vec3(a0.zw,h.y);
+      vec3 p2 = vec3(a1.xy,h.z);
+      vec3 p3 = vec3(a1.zw,h.w);
+
+      //Normalise gradients
+      vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+      p0 *= norm.x;
+      p1 *= norm.y;
+      p2 *= norm.z;
+      p3 *= norm.w;
+
+      // Mix final noise value
+      vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+      m = m * m;
+      return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), 
+                                    dot(p2,x2), dot(p3,x3) ) );
+    }
+
+    float fractal3(      
+      vec3 v,
+      float sharpness,
+      float period,
+      float persistence,
+      float lacunarity,
+      int octaves
+    ) {
+      float n = 0.0;
+      float a = 1.0; // Amplitude for current octave
+      float max_amp = 0.0; // Accumulate max amplitude so we can normalize after
+      float P = period;  // Period for current octave
+
+      for(int i = 0; i < octaves; i++) {
+          n += a * simplex3(v / P);
+          a *= persistence;
+          max_amp += a;
+          P /= lacunarity;
+      }
+
+      // Normalize noise between [0.0, amplitude]
+      return n / max_amp;
+    }
+
+    float terrainHeight(
+      int type,
+      vec3 v,
+      float amplitude,
+      float sharpness,
+      float offset,
+      float period,
+      float persistence,
+      float lacunarity,
+      int octaves
+    ) {
+      float h = 0.0;
+
+      if (type == 1) {
+        h = amplitude * simplex3(v / period);
+      } else if (type == 2) {
+        h = amplitude * fractal3(
+          v,
+          sharpness,
+          period, 
+          persistence, 
+          lacunarity, 
+          octaves);
+        h = amplitude * pow(max(0.0, (h + 1.0) / 2.0), sharpness);
+      } else if (type == 3) {
+        h = fractal3(
+          v,
+          sharpness,
+          period, 
+          persistence, 
+          lacunarity, 
+          octaves);
+        h = amplitude * pow(max(0.0, 1.0 - abs(h)), sharpness);
+      }
+
+      // Multiply by amplitude and adjust offset
+      return max(0.0, h + offset);
+    }
+  </script><script type="x-shader/x-vertex" id="planet-vert-shader">
+    attribute vec3 tangent;
+
+    // Terrain generation parameters
+    uniform int type;
+    uniform float radius;
+    uniform float amplitude;
+    uniform float sharpness;
+    uniform float offset;
+    uniform float period;
+    uniform float persistence;
+    uniform float lacunarity;
+    uniform int octaves;
+
+    // Bump mapping
+    uniform float bumpStrength;
+    uniform float bumpOffset;
+
+    varying vec3 fragPosition;
+    varying vec3 fragNormal;
+    varying vec3 fragTangent;
+    varying vec3 fragBitangent;
+
+    void main() {
+      // Calculate terrain height
+      float h = terrainHeight(
+        type,
+        position,
+        amplitude, 
+        sharpness,
+        offset,
+        period, 
+        persistence, 
+        lacunarity, 
+        octaves);
+
+      vec3 pos = position * (radius + h);
+
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+      fragPosition = position;
+      fragNormal = normal;
+      fragTangent = tangent;
+      fragBitangent = cross(normal, tangent);
+    }
+  </script><script type="x-shader/x-fragment" id="planet-frag-shader">
+    // Terrain generation parameters
+    uniform int type;
+    uniform float radius;
+    uniform float amplitude;
+    uniform float sharpness;
+    uniform float offset;
+    uniform float period;
+    uniform float persistence;
+    uniform float lacunarity;
+    uniform int octaves;
+
+    // Layer colors
+    uniform vec3 color1;
+    uniform vec3 color2;
+    uniform vec3 color3;
+    uniform vec3 color4;
+    uniform vec3 color5;
+    
+    // Transition points for each layer
+    uniform float transition2;
+    uniform float transition3;
+    uniform float transition4;
+    uniform float transition5;
+
+    // Amount of blending between each layer
+    uniform float blend12;
+    uniform float blend23;
+    uniform float blend34;
+    uniform float blend45;
+
+    // Bump mapping parameters
+    uniform float bumpStrength;
+    uniform float bumpOffset;
+
+    // Lighting parameters
+    uniform float ambientIntensity;
+    uniform float diffuseIntensity;
+    uniform float specularIntensity;
+    uniform float shininess;
+    uniform vec3 lightDirection;
+    uniform vec3 lightColor;
+
+    varying vec3 fragPosition;
+    varying vec3 fragNormal;
+    varying vec3 fragTangent;
+    varying vec3 fragBitangent;
+
+    void main() {
+      // Calculate terrain height
+      float h = terrainHeight(
+        type,
+        fragPosition,
+        amplitude, 
+        sharpness,
+        offset,
+        period, 
+        persistence, 
+        lacunarity, 
+        octaves);
+
+      vec3 dx = bumpOffset * fragTangent;
+      float h_dx = terrainHeight(
+        type,
+        fragPosition + dx,
+        amplitude, 
+        sharpness,
+        offset,
+        period, 
+        persistence, 
+        lacunarity, 
+        octaves);
+
+      vec3 dy = bumpOffset * fragBitangent;
+      float h_dy = terrainHeight(
+        type,
+        fragPosition + dy,
+        amplitude, 
+        sharpness,
+        offset,
+        period, 
+        persistence, 
+        lacunarity, 
+        octaves);
+
+      vec3 pos = fragPosition * (radius + h);
+      vec3 pos_dx = (fragPosition + dx) * (radius + h_dx);
+      vec3 pos_dy = (fragPosition + dy) * (radius + h_dy);
+
+      // Recalculate surface normal post-bump mapping
+      vec3 bumpNormal = normalize(cross(pos_dx - pos, pos_dy - pos));
+      // Mix original normal and bumped normal to control bump strength
+      vec3 N = normalize(mix(fragNormal, bumpNormal, bumpStrength));
+    
+      // Normalized light direction (points in direction that light travels)
+      vec3 L = normalize(-lightDirection);
+      // View vector from camera to fragment
+      vec3 V = normalize(cameraPosition - pos);
+      // Reflected light vector
+      vec3 R = normalize(reflect(L, N));
+
+      float diffuse = diffuseIntensity * max(0.0, dot(N, -L));
+
+      // https://ogldev.org/www/tutorial19/tutorial19.html
+      float specularFalloff = clamp((transition3 - h) / transition3, 0.0, 1.0);
+      float specular = max(0.0, specularFalloff * specularIntensity * pow(dot(V, R), shininess));
+
+      float light = ambientIntensity + diffuse + specular;
+
+      // Blender colors layer by layer
+      vec3 color12 = mix(
+        color1, 
+        color2, 
+        smoothstep(transition2 - blend12, transition2 + blend12, h));
+
+      vec3 color123 = mix(
+        color12, 
+        color3, 
+        smoothstep(transition3 - blend23, transition3 + blend23, h));
+
+      vec3 color1234 = mix(
+        color123, 
+        color4, 
+        smoothstep(transition4 - blend34, transition4 + blend34, h));
+
+      vec3 finalColor = mix(
+        color1234, 
+        color5, 
+        smoothstep(transition5 - blend45, transition5 + blend45, h));
+      
+      gl_FragColor = vec4(light * finalColor * lightColor, 1.0);
+    }
+  </script>
+<script type="module">import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=3.5;const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);const uniforms={type:{value:2},radius:{value:1},amplitude:{value:1.19},sharpness:{value:2.6},offset:{value:-.016},period:{value:.6},persistence:{value:.484},lacunarity:{value:1.8},octaves:{value:10},color1:{value:new THREE.Color('#123b59')},color2:{value:new THREE.Color('#557d43')},color3:{value:new THREE.Color('#b29a60')},color4:{value:new THREE.Color('#77745b')},color5:{value:new THREE.Color('#e7ecec')},transition2:{value:.071},transition3:{value:.215},transition4:{value:.372},transition5:{value:1.2},blend12:{value:.152},blend23:{value:.152},blend34:{value:.104},blend45:{value:.168},bumpStrength:{value:.72},bumpOffset:{value:.001},ambientIntensity:{value:.12},diffuseIntensity:{value:1.1},specularIntensity:{value:.28},shininess:{value:10},lightDirection:{value:new THREE.Vector3(1,1,1)},lightColor:{value:new THREE.Color(0xffffff)}};const n=document.getElementById('noise-functions').textContent,v=document.getElementById('planet-vert-shader').textContent,f=document.getElementById('planet-frag-shader').textContent;const material=new THREE.ShaderMaterial({uniforms,vertexShader:v.replace('void main() {',n+'\nvoid main() {'),fragmentShader:f.replace('void main() {',n+'\nvoid main() {')});const planet=new THREE.Mesh(new THREE.SphereGeometry(1,192,192),material);planet.geometry.computeTangents();scene.add(planet);const stars=[];for(let i=0;i<1100;i++){const r=14+Math.random()*20,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);stars.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc8d8f2,size:.045})));let drag=false,px=0,py=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag){planet.rotation.y+=(e.clientX-px)*.006;planet.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);const bind=(id,key,out,fmt)=>{const el=document.getElementById(id),o=document.getElementById(out);el.addEventListener('input',()=>{const x=Number(el.value);uniforms[key].value=x;o.textContent=fmt(x)})};bind('relief','amplitude','rv',x=>x.toFixed(2));bind('rugged','sharpness','gv',x=>x.toFixed(1));bind('detail','period','dv',x=>x.toFixed(2));bind('ocean','offset','ov',x=>x.toFixed(3));document.getElementById('reset').onclick=()=>Object.entries({relief:1.19,rugged:2.6,detail:.6,ocean:-.016}).forEach(([id,x])=>{const e=document.getElementById(id);e.value=x;e.dispatchEvent(new Event('input'))});function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))}addEventListener('resize',resize);function tick(){requestAnimationFrame(tick);if(!drag)planet.rotation.y+=.0008;renderer.render(scene,camera)}tick();</script>
+<!-- Original procedural planet shader by Daniel Greenheck (2023). MIT License; see https://github.com/dgreenheck/threejs-procedural-planets/blob/main/LICENSE -->
+</body></html>
