@@ -39,6 +39,7 @@ function generate(s){
  if(planet){world.remove(planet);planet.geometry.dispose();planet.material.dispose()}if(atmosphere){world.remove(atmosphere);atmosphere.geometry.dispose();atmosphere.material.dispose()}
  const radius=[.72,.86,1,1.16,1.32][s.size-1],g=new THREE.SphereGeometry(radius,224,160),p=g.attributes.position,colors=[],basePositions=p.array.slice();
  const lakes=centers(Math.max(1,Math.round(s.lakes/13)),99,.13);
+ const continentSeeds=centers(s.continents,17,.27+(s.land-20)/100*.18);
  // Average landmass size controls the scale of continents AND islands.
  // Lower frequency = larger connected landforms; higher frequency = smaller ones.
  const landmassT=(s.land-20)/80;
@@ -66,7 +67,8 @@ function generate(s){
   const micro=fbm(x*31+5,y*31-11,z*31+3);
   const archipelago=fbm(x*islandFrequency-7,y*islandFrequency+4,z*islandFrequency+2);
   const n=fbm(x*3.8+1.7,y*3.8-4.1,z*3.8+2.3),fine=fbm(x*19-2,y*19+5,z*19+8);
-  const shape=continental+(detail-.5)*.16+(coast-.5)*.075+(micro-.5)*.025+Math.max(0,archipelago-.62)*islandStrength*2.0;
+  const continentField=landField(x,y,z,continentSeeds);
+  const shape=Math.max(continental+(detail-.5)*.16+(coast-.5)*.075+(micro-.5)*.025+Math.max(0,archipelago-.62)*islandStrength*2.0,continentField*.78);
   const coastNoise=(n-.5)*.065+(fine-.5)*.045;
   // Land height remains modest; only localized ridges create mountains.
   let elevation=(shape-landThreshold+coastNoise)*.58;
@@ -101,7 +103,7 @@ function generate(s){
  p.needsUpdate=true;g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  const surfaceMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:.02});
  planet=new THREE.Mesh(g,surfaceMaterial);world.add(planet);
- atmosphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.025,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.09,side:THREE.BackSide}));world.add(atmosphere);
+ atmosphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.025,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.035,side:THREE.BackSide}));world.add(atmosphere);
  world.rotation.set(0,0,THREE.MathUtils.degToRad(s.tilt));fitPlanet(radius);
 }
 function fitPlanet(radius){const fov=THREE.MathUtils.degToRad(camera.fov),vertical=radius/Math.sin(fov/2)*1.18,horizontal=radius/Math.sin(Math.atan(Math.tan(fov/2)*camera.aspect))*1.18;camera.position.z=Math.max(vertical,horizontal);camera.near=Math.max(.01,radius*.01);camera.far=100;camera.updateProjectionMatrix()}
