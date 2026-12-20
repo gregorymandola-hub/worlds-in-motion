@@ -1,42 +1,58 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Worlds in Motion</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Worlds in Motion</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font-family:system-ui,sans-serif}canvas{display:block}#ui{position:fixed;left:16px;right:16px;bottom:18px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;border:1px solid #26364d;border-radius:14px;background:#091323d9;backdrop-filter:blur(12px)}button{border:1px solid #3b5270;border-radius:9px;background:#172840;color:#fff;padding:9px 14px;font-size:14px}#title{position:fixed;top:18px;left:20px;font-size:12px;letter-spacing:.16em;color:#a9bad2}#title b{display:block;font-size:18px;letter-spacing:.04em;color:white;margin-top:4px}#clock{font-size:12px;color:#bdcce0;padding:0 8px}
-
-#creator{position:fixed;inset:0;z-index:5;overflow:auto;background:radial-gradient(ellipse at 70% 20%,#142a42 0%,#050b16 55%,#02050b 100%);padding:28px 18px 36px;display:flex;justify-content:center;align-items:flex-start}
-.panel{width:min(100%,760px);margin:auto;background:#0a1423ed;border:1px solid #30445f;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0009}
-.eyebrow{font-size:11px;letter-spacing:.22em;color:#8eabc9}.panel h1{font-size:clamp(28px,6vw,44px);margin:8px 0}.intro{color:#aebed1;line-height:1.5;margin:0 0 24px}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}.control{padding:13px;border:1px solid #263a53;border-radius:12px;background:#0e1b2d}.control label{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:12px}.control output{color:#a9cbed;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#83b5df}.section{font-size:12px;letter-spacing:.14em;color:#8da8c5;margin:22px 0 10px}.actions{display:flex;gap:10px;margin-top:22px}.actions button{flex:1;padding:14px;font-weight:650}.primary{background:#d4e6f6;color:#0a1726;border-color:#d4e6f6}.secondary{background:#172840}
-#game{display:none}#creator.hidden{display:none}
-@media(max-width:560px){#creator{padding:14px 10px 24px}.panel{padding:18px}.controls{grid-template-columns:1fr;gap:10px}.actions{flex-direction:column}}
-</style>
-</head>
-<body>
-<div id="game">\n<div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
-<div id="ui"><button id="pause">Pause</button><button data-speed="1">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><span id="clock">Day 001 · Year 0001</span></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font-family:system-ui,sans-serif}canvas{display:block}button{border:1px solid #3b5270;border-radius:9px;background:#172840;color:#fff;padding:10px 14px;font-size:14px;cursor:pointer}#title{position:fixed;top:16px;left:18px;font-size:11px;letter-spacing:.16em;color:#a9bad2;z-index:2;pointer-events:none}#title b{display:block;font-size:17px;color:white;margin-top:4px}#ui{position:fixed;left:12px;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;border:1px solid #26364d;border-radius:14px;background:#091323df;z-index:2}#clock{font-size:12px;color:#bdcce0;padding:0 8px}
+#creator{position:fixed;inset:0;z-index:5;overflow:auto;background:radial-gradient(ellipse at 70% 15%,#142a42,#050b16 58%,#02050b);padding:20px 12px 28px;display:flex;justify-content:center}#creator.hidden{display:none}.panel{width:min(100%,780px);margin:auto;background:#0a1423ed;border:1px solid #30445f;border-radius:20px;padding:20px}.eyebrow,.section{font-size:11px;letter-spacing:.18em;color:#8eabc9}.panel h1{font-size:clamp(28px,6vw,42px);margin:8px 0}.intro{color:#aebed1;line-height:1.5;margin:0 0 18px}.section{margin:18px 0 9px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.control{padding:11px 12px;border:1px solid #263a53;border-radius:11px;background:#0e1b2d}.control label{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:10px}.control output{color:#a9cbed;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#83b5df}.actions{display:flex;gap:10px;margin-top:20px}.actions button{flex:1;padding:13px;font-weight:650}.primary{background:#d4e6f6;color:#0a1726;border-color:#d4e6f6}.hint{font-size:12px;color:#8499b2;margin:12px 0 0}@media(max-width:560px){#creator{padding:8px}.panel{padding:15px}.controls{grid-template-columns:1fr;gap:8px}.control{padding:9px 11px}.actions{flex-direction:column}.intro{font-size:14px}}
+</style></head><body>
+<div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
+<div id="ui" hidden><button id="pause">Pause</button><button data-speed="1">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><button id="edit">Edit world</button><span id="clock">Day 001 · Year 0001</span></div>
+<div id="creator"><main class="panel"><div class="eyebrow">WORLD GENERATOR / 01</div><h1>Create your world</h1><p class="intro">Shape the starting conditions of a new planet. Generate it when you're ready, then watch its world develop.</p>
+<div class="section">GEOGRAPHY</div><div class="controls">
+<div class="control"><label for="continents">Continental regions <output id="continentsVal">7</output></label><input id="continents" type="range" min="1" max="16" value="7"></div>
+<div class="control"><label for="ocean">Ocean coverage <output id="oceanVal">68%</output></label><input id="ocean" type="range" min="35" max="90" value="68"></div>
+<div class="control"><label for="land">Average landmass size <output id="landVal">55%</output></label><input id="land" type="range" min="20" max="100" value="55"></div>
+<div class="control"><label for="islands">Island abundance <output id="islandsVal">35%</output></label><input id="islands" type="range" min="0" max="100" value="35"></div>
+<div class="control"><label for="lakes">Lake abundance <output id="lakesVal">30%</output></label><input id="lakes" type="range" min="0" max="100" value="30"></div>
+<div class="control"><label for="mountains">Mountainous terrain <output id="mountainsVal">45%</output></label><input id="mountains" type="range" min="0" max="100" value="45"></div></div>
+<div class="section">PLANET CHARACTERISTICS</div><div class="controls">
+<div class="control"><label for="size">Planet size <output id="sizeVal">Earth-like</output></label><input id="size" type="range" min="1" max="5" value="3"></div>
+<div class="control"><label for="tilt">Axial tilt <output id="tiltVal">23°</output></label><input id="tilt" type="range" min="0" max="60" value="23"></div>
+<div class="control"><label for="water">Water abundance <output id="waterVal">70%</output></label><input id="water" type="range" min="20" max="100" value="70"></div>
+<div class="control"><label for="plates">Tectonic plates <output id="platesVal">12</output></label><input id="plates" type="range" min="4" max="30" value="12"></div></div>
+<div class="actions"><button id="randomize">Randomize settings</button><button class="primary" id="generate">Generate planet</button></div><p class="hint">These settings shape initial terrain. Plate motion, climate, rivers and ecosystems are future simulation systems.</p></main></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-document.querySelector('#generate').addEventListener('click',()=>{document.querySelector('#creator').classList.add('hidden');document.querySelector('#game').style.display='block'});\nconst fields=['continents','ocean','land','islands','lakes','mountains','size','tilt','water','plates'];const labels={size:['Tiny','Small','Earth-like','Large','Super-Earth']};function sync(id){const el=document.getElementById(id),out=document.getElementById(id+'Val');out.textContent=labels[id]?labels[id][+el.value-1]:(id==='continents'||id==='plates'?el.value:(id==='tilt'?el.value+'°':el.value+'%'))}fields.forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',()=>sync(id))});document.querySelector('#randomize').addEventListener('click',()=>fields.forEach(id=>{const el=document.getElementById(id);el.value=Math.floor(Math.random()*(+el.max- +el.min+1))+ +el.min;sync(id)}));\nconst scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.2;
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0x7894bd,.55));const sun=new THREE.DirectionalLight(0xffe8c5,2.3);sun.position.set(5,2,4);scene.add(sun);
-const world=new THREE.Group();scene.add(world);
-function noise(x,y,z){return .5+.5*Math.sin(x*8+y*3+Math.sin(z*7))*Math.cos(z*6+y*4)*Math.sin(y*8+x*2)}
-const g=new THREE.SphereGeometry(1,160,120),p=g.attributes.position,col=[];
-for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=noise(x,y,z)+.25*noise(x*2,y*2,z*2);let c;if(n<.49)c=new THREE.Color('#123b69').lerp(new THREE.Color('#287f91'),n*1.6);else if(n<.54)c=new THREE.Color('#c5b17b');else if(n<.72)c=new THREE.Color('#477b49').lerp(new THREE.Color('#214e39'),(n-.54)*4);else if(n<.82)c=new THREE.Color('#777a78');else c=new THREE.Color('#e6edf0');col.push(c.r,c.g,c.b)}
-g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));world.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})));
-world.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.12,side:THREE.BackSide})));
-const sg=new THREE.BufferGeometry(),a=[];for(let i=0;i<1400;i++){const r=20+Math.random()*25,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);a.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}sg.setAttribute('position',new THREE.Float32BufferAttribute(a,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc8d8f2,size:.05})));
+const ids=['continents','ocean','land','islands','lakes','mountains','size','tilt','water','plates'],sizeNames=['Tiny','Small','Earth-like','Large','Super-Earth'];
+function readSettings(){const s={};ids.forEach(id=>s[id]=Number(document.getElementById(id).value));return s}
+function sync(id){const e=document.getElementById(id),o=document.getElementById(id+'Val');o.textContent=id==='size'?sizeNames[+e.value-1]:id==='tilt'?e.value+'°':(['continents','plates'].includes(id)?e.value:e.value+'%')}
+ids.forEach(id=>document.getElementById(id).addEventListener('input',()=>sync(id)));
+document.getElementById('randomize').onclick=()=>ids.forEach(id=>{const e=document.getElementById(id);e.value=Math.floor(Math.random()*(+e.max- +e.min+1))+ +e.min;sync(id)});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.1;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0x7894bd,.62));const sun=new THREE.DirectionalLight(0xffe8c5,2.2);sun.position.set(5,2,4);scene.add(sun);const world=new THREE.Group();scene.add(world);let planet=null,atmosphere=null;
+const rand=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function centers(count,seed,spread){const a=[];for(let i=0;i<count;i++){const y=1-2*(i+.5)/count,t=Math.PI*(1+Math.sqrt(5))*i+seed;a.push({x:Math.cos(t)*Math.sqrt(1-y*y),y,z:Math.sin(t)*Math.sqrt(1-y*y),r:spread*(.72+rand(i+seed)*.58),h:.75+rand(i+seed+80)*.55})}return a}
+function generate(s){
+ if(planet){world.remove(planet);planet.geometry.dispose();planet.material.dispose()}if(atmosphere){world.remove(atmosphere);atmosphere.geometry.dispose();atmosphere.material.dispose()}
+ const radius=[.72,.86,1,1.16,1.32][s.size-1],g=new THREE.SphereGeometry(radius,192,144),p=g.attributes.position,colors=[];
+ const continents=centers(s.continents,19,.48*(s.land/55+.35)),islands=centers(Math.round(s.islands/5),73,.12),plates=centers(s.plates,211,1.2),lakes=centers(Math.round(s.lakes/8),99,.16),sea=(s.ocean-62)/190,water=new THREE.Color().setHSL(.56,.62,.22+s.water/100*.12);
+ for(let i=0;i<p.count;i++){const x=p.getX(i)/radius,y=p.getY(i)/radius,z=p.getZ(i)/radius;let land=-2,island=0;
+  for(const c of continents){const d=x*c.x+y*c.y+z*c.z;land=Math.max(land,(d-(1-c.r))*c.h)}
+  for(const c of islands){const d=x*c.x+y*c.y+z*c.z;island=Math.max(island,(d-(1-c.r))*c.h)}
+  let boundary=0;for(let j=0;j<plates.length;j++){const d=x*plates[j].x+y*plates[j].y+z*plates[j].z;for(let k=j+1;k<plates.length;k++){const d2=x*plates[k].x+y*plates[k].y+z*plates[k].z;boundary=Math.max(boundary,Math.max(0,.035-Math.abs(d-d2)))}}
+  const detail=Math.sin(x*13+y*7+z*9)*.035+Math.sin(x*27-z*19+y*15)*.018,h=Math.max(land,island*.7)+detail+boundary*s.mountains/100*1.1-sea;let c;
+  if(h<0)c=water.clone().lerp(new THREE.Color('#2b8293'),Math.min(1,(h+1.2)*.28));else if(h<.035)c=new THREE.Color('#c9b987');else if(h<.18)c=new THREE.Color('#4d8751').lerp(new THREE.Color('#9b9b61'),Math.min(1,h*2));else if(h<.32)c=new THREE.Color('#777b70');else c=new THREE.Color('#e3e9e8');
+  if(h>.035&&h<.22){let lake=0;for(const q of lakes){const d=x*q.x+y*q.y+z*q.z;lake=Math.max(lake,Math.max(0,(d-(1-q.r))*18))}if(lake>.35)c=new THREE.Color('#287b9a')}
+  colors.push(c.r,c.g,c.b)
+ }
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));planet=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96}));world.add(planet);
+ atmosphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.035,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.105,side:THREE.BackSide}));world.add(atmosphere);world.rotation.set(0,0,THREE.MathUtils.degToRad(s.tilt));camera.position.z=radius*4.1;
+}
+const sg=new THREE.BufferGeometry(),stars=[];for(let i=0;i<1500;i++){const r=18+Math.random()*25,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);stars.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc8d8f2,size:.05})));
 let running=true,speed=1,days=0,last=performance.now(),drag=false,px=0,py=0;
-renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});
-renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
-document.querySelector('#pause').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};
-document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>speed=+b.dataset.speed);
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running){world.rotation.y+=dt*.12;days+=dt*speed*3;document.querySelector('#clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.003,2.1,8)},{passive:true});
+document.getElementById('pause').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>speed=+b.dataset.speed);
+document.getElementById('generate').onclick=()=>{generate(readSettings());document.getElementById('creator').classList.add('hidden');document.getElementById('ui').hidden=false};document.getElementById('edit').onclick=()=>{document.getElementById('creator').classList.remove('hidden');document.getElementById('ui').hidden=true};
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running&&planet){world.rotation.y+=dt*.12;days+=dt*speed*3;document.getElementById('clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 </script></body></html>
