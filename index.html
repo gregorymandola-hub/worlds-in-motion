@@ -2,34 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Worlds in Motion</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font-family:system-ui,sans-serif}canvas{display:block}#ui{position:fixed;left:16px;right:16px;bottom:18px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;border:1px solid #26364d;border-radius:14px;background:#091323d9;backdrop-filter:blur(12px)}button{border:1px solid #3b5270;border-radius:9px;background:#172840;color:#fff;padding:9px 14px;font-size:14px}#title{position:fixed;top:18px;left:20px;font-size:12px;letter-spacing:.16em;color:#a9bad2}#title b{display:block;font-size:18px;letter-spacing:.04em;color:white;margin-top:4px}#clock{font-size:12px;color:#bdcce0;padding:0 8px}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font-family:system-ui,sans-serif;touch-action:none}canvas{display:block}#ui{position:fixed;left:12px;right:12px;bottom:14px;display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;border:1px solid #26364d;border-radius:14px;background:#091323df;backdrop-filter:blur(12px)}button{border:1px solid #3b5270;border-radius:9px;background:#172840;color:#fff;padding:9px 13px;font-size:14px}button.active{background:#31577e;border-color:#8bbbe8}#title{position:fixed;top:16px;left:18px;font-size:11px;letter-spacing:.16em;color:#a9bad2;pointer-events:none}#title b{display:block;font-size:18px;letter-spacing:.04em;color:white;margin-top:4px}#clock{font-size:12px;color:#bdcce0;padding:0 7px}#hint{position:fixed;top:66px;left:18px;color:#9eb2cc;font-size:11px;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
-<div id="ui"><button id="pause">Pause</button><button data-speed="1">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><span id="clock">Day 001 · Year 0001</span></div>
+<div id="hint">Drag to rotate · Pinch or scroll to zoom</div>
+<div id="ui"><button id="pause">Pause</button><button data-speed="1" class="active">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><button id="plates">Plate borders: off</button><span id="clock">Day 001 · Year 0001</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.2;
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.1;
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0x7894bd,.55));const sun=new THREE.DirectionalLight(0xffe8c5,2.3);sun.position.set(5,2,4);scene.add(sun);
+scene.add(new THREE.AmbientLight(0x7894bd,.62));const sun=new THREE.DirectionalLight(0xffe8c5,2.1);sun.position.set(5,2,4);scene.add(sun);
 const world=new THREE.Group();scene.add(world);
-function noise(x,y,z){return .5+.5*Math.sin(x*8+y*3+Math.sin(z*7))*Math.cos(z*6+y*4)*Math.sin(y*8+x*2)}
-const g=new THREE.SphereGeometry(1,160,120),p=g.attributes.position,col=[];
-for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=noise(x,y,z)+.25*noise(x*2,y*2,z*2);let c;if(n<.49)c=new THREE.Color('#123b69').lerp(new THREE.Color('#287f91'),n*1.6);else if(n<.54)c=new THREE.Color('#c5b17b');else if(n<.72)c=new THREE.Color('#477b49').lerp(new THREE.Color('#214e39'),(n-.54)*4);else if(n<.82)c=new THREE.Color('#777a78');else c=new THREE.Color('#e6edf0');col.push(c.r,c.g,c.b)}
-g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));world.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})));
-world.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.12,side:THREE.BackSide})));
-const sg=new THREE.BufferGeometry(),a=[];for(let i=0;i<1400;i++){const r=20+Math.random()*25,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);a.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}sg.setAttribute('position',new THREE.Float32BufferAttribute(a,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc8d8f2,size:.05})));
-let running=true,speed=1,days=0,last=performance.now(),drag=false,px=0,py=0;
+let seed=48271;function rand(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646}
+const plates=[];
+for(let i=0;i<14;i++){const y=rand()*2-1,t=rand()*Math.PI*2,s=Math.sqrt(1-y*y);const center=new THREE.Vector3(Math.cos(t)*s,y,Math.sin(t)*s);let v=new THREE.Vector3(rand()-.5,rand()-.5,rand()-.5);v.addScaledVector(center,-v.dot(center)).normalize().multiplyScalar(.0007+rand()*.0008);plates.push({center,continental:i<6,velocity:v})}
+function smooth(a,b,x){x=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)}
+function terrain(x,y,z){
+ const q=new THREE.Vector3(x,y,z);let best=-2,second=-2,bi=0,si=0;
+ for(let i=0;i<plates.length;i++){const d=q.dot(plates[i].center);if(d>best){second=best;si=bi;best=d;bi=i}else if(d>second){second=d;si=i}}
+ const A=plates[bi],B=plates[si],boundary=1-(best-second)*17;
+ const toward=B.center.clone().addScaledVector(A.center,-A.center.dot(B.center)).normalize();
+ const relative=B.velocity.clone().sub(A.velocity);const convergence=relative.dot(toward);
+ let h=A.continental?.035:-.045;
+ if(boundary>0){if(A.continental&&B.continental)h+=smooth(.25,.95,boundary)*Math.max(0,-convergence)*22;if(A.continental!==B.continental)h-=smooth(.35,.95,boundary)*.012;if(!A.continental&&!B.continental)h-=smooth(.35,.95,boundary)*.006}
+ const n=Math.sin(x*17+Math.sin(z*9))*Math.cos(y*19+z*5)+.45*Math.sin(z*31+x*12)*Math.cos(y*27);
+ h+=n*(A.continental?.012:.006);
+ return {height:h,plate:bi,boundary};
+}
+const geometry=new THREE.SphereGeometry(1,220,160),pos=geometry.attributes.position,colors=[],heights=[],borderMask=[];
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),v=terrain(x,y,z);heights.push(v.height);borderMask.push(v.boundary);pos.setXYZ(i,x*(1+v.height),y*(1+v.height),z*(1+v.height));let c;if(v.height<-.02)c=new THREE.Color('#173f69').lerp(new THREE.Color('#286e82'),smooth(-.12,-.02,v.height));else if(v.height<.012)c=new THREE.Color('#c6b17c');else if(v.height<.045)c=new THREE.Color('#47794b').lerp(new THREE.Color('#28543b'),smooth(.012,.045,v.height));else if(v.height<.065)c=new THREE.Color('#777c78');else c=new THREE.Color('#e3e9e9');colors.push(c.r,c.g,c.b)}
+geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+const planet=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));world.add(planet);
+const water=new THREE.Mesh(new THREE.SphereGeometry(1.001,160,120),new THREE.MeshPhongMaterial({color:0x174d79,transparent:true,opacity:.88,shininess:35}));world.add(water);
+const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.045,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.10,side:THREE.BackSide}));world.add(atmosphere);
+const borderGeo=new THREE.BufferGeometry(),bp=[];for(let i=0;i<pos.count;i++){if(borderMask[i]>.72){bp.push(pos.getX(i)*1.002,pos.getY(i)*1.002,pos.getZ(i)*1.002)}}borderGeo.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));const borderLines=new THREE.Points(borderGeo,new THREE.PointsMaterial({color:0xffd18a,size:.009,transparent:true,opacity:.8}));borderLines.visible=false;world.add(borderLines);
+const starGeo=new THREE.BufferGeometry(),stars=[];for(let i=0;i<1500;i++){const r=20+Math.random()*25,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);stars.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xc8d8f2,size:.05})));
+let running=true,speed=1,days=0,last=performance.now(),drag=false,px=0,py=0,pinchStart=0,zoomStart=4.1;
 renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag&&e.buttons){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;world.rotation.x=THREE.MathUtils.clamp(world.rotation.x,-1.4,1.4);px=e.clientX;py=e.clientY}});
 renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+renderer.domElement.addEventListener('wheel',e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.002,1.7,8)},{passive:true});
 document.querySelector('#pause').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};
-document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>speed=+b.dataset.speed);
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running){world.rotation.y+=dt*.12;days+=dt*speed*3;document.querySelector('#clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
+document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{speed=+b.dataset.speed;document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x===b))});
+document.querySelector('#plates').onclick=e=>{borderLines.visible=!borderLines.visible;e.target.textContent='Plate borders: '+(borderLines.visible?'on':'off');e.target.classList.toggle('active',borderLines.visible)};
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running){world.rotation.y+=dt*.10;days+=dt*speed*3;document.querySelector('#clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
 </script></body></html>
