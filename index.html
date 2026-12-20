@@ -39,13 +39,14 @@ function generate(s){
  if(planet){world.remove(planet);planet.geometry.dispose();planet.material.dispose()}if(atmosphere){world.remove(atmosphere);atmosphere.geometry.dispose();atmosphere.material.dispose()}
  const radius=[.72,.86,1,1.16,1.32][s.size-1],g=new THREE.SphereGeometry(radius,224,160),p=g.attributes.position,colors=[],basePositions=p.array.slice();
  const lakes=centers(Math.max(1,Math.round(s.lakes/13)),99,.13);
- const continentSeeds=centers(s.continents,17,.27+(s.land-20)/100*.18);
+ const continentSeeds=centers(s.continents,17,.20+(s.land-20)/100*.13);
+ const islandSeeds=s.islands>0?centers(Math.max(1,Math.round(s.islands/9)),211,.035+s.islands/100*.055):[];
  // Average landmass size controls the scale of continents AND islands.
  // Lower frequency = larger connected landforms; higher frequency = smaller ones.
  const landmassT=(s.land-20)/80;
  // Continental count controls the number/spacing of broad regions.
  // Landmass size controls how far each region expands into surrounding ocean.
- const continentFrequency=2.8+Math.sqrt(s.continents)*.82;
+ const continentFrequency=2.8+Math.sqrt(s.continents)*.82; // retained for subtle broad-scale variation
  let landThreshold=0;
  const islandStrength=s.islands/100*.16;
  const islandFrequency=13;
@@ -68,7 +69,10 @@ function generate(s){
   const archipelago=fbm(x*islandFrequency-7,y*islandFrequency+4,z*islandFrequency+2);
   const n=fbm(x*3.8+1.7,y*3.8-4.1,z*3.8+2.3),fine=fbm(x*19-2,y*19+5,z*19+8);
   const continentField=landField(x,y,z,continentSeeds);
-  const shape=Math.max(continental+(detail-.5)*.16+(coast-.5)*.075+(micro-.5)*.025+Math.max(0,archipelago-.62)*islandStrength*2.0,continentField*.78);
+  const islandField=landField(x,y,z,islandSeeds);
+  const continentShape=continentField+(detail-.5)*.105+(coast-.5)*.055+(micro-.5)*.018+(continental-.5)*.035;
+  const islandShape=islandField*.72+Math.max(0,archipelago-.64)*islandStrength*.45;
+  const shape=Math.max(continentShape,islandShape);
   const coastNoise=(n-.5)*.065+(fine-.5)*.045;
   // Land height remains modest; only localized ridges create mountains.
   const landScore=shape+coastNoise;
