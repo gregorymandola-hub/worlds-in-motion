@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Worlds in Motion</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font-family:system-ui,sans-serif}canvas{display:block}#ui{position:fixed;left:16px;right:16px;bottom:18px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;border:1px solid #26364d;border-radius:14px;background:#091323d9;backdrop-filter:blur(12px)}button{border:1px solid #3b5270;border-radius:9px;background:#172840;color:#fff;padding:9px 14px;font-size:14px}#title{position:fixed;top:18px;left:20px;font-size:12px;letter-spacing:.16em;color:#a9bad2}#title b{display:block;font-size:18px;letter-spacing:.04em;color:white;margin-top:4px}#clock{font-size:12px;color:#bdcce0;padding:0 8px}
+</style>
+</head>
+<body>
+<div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
+<div id="ui"><button id="pause">Pause</button><button data-speed="1">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><span id="clock">Day 001 · Year 0001</span></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.2;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0x7894bd,.55));const sun=new THREE.DirectionalLight(0xffe8c5,2.3);sun.position.set(5,2,4);scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+function noise(x,y,z){return .5+.5*Math.sin(x*8+y*3+Math.sin(z*7))*Math.cos(z*6+y*4)*Math.sin(y*8+x*2)}
+const g=new THREE.SphereGeometry(1,160,120),p=g.attributes.position,col=[];
+for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=noise(x,y,z)+.25*noise(x*2,y*2,z*2);let c;if(n<.49)c=new THREE.Color('#123b69').lerp(new THREE.Color('#287f91'),n*1.6);else if(n<.54)c=new THREE.Color('#c5b17b');else if(n<.72)c=new THREE.Color('#477b49').lerp(new THREE.Color('#214e39'),(n-.54)*4);else if(n<.82)c=new THREE.Color('#777a78');else c=new THREE.Color('#e6edf0');col.push(c.r,c.g,c.b)}
+g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));world.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})));
+world.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.12,side:THREE.BackSide})));
+const sg=new THREE.BufferGeometry(),a=[];for(let i=0;i<1400;i++){const r=20+Math.random()*25,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);a.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}sg.setAttribute('position',new THREE.Float32BufferAttribute(a,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc8d8f2,size:.05})));
+let running=true,speed=1,days=0,last=performance.now(),drag=false,px=0,py=0;
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+document.querySelector('#pause').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};
+document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>speed=+b.dataset.speed);
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running){world.rotation.y+=dt*.12;days+=dt*speed*3;document.querySelector('#clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+</script></body></html>
