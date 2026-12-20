@@ -38,16 +38,29 @@ function fbm(x,y,z){return noise3(x,y,z)*.57+noise3(x*2.03+8,y*2.03-3,z*2.03+5)*
 function generate(s){
  if(planet){world.remove(planet);planet.geometry.dispose();planet.material.dispose()}if(atmosphere){world.remove(atmosphere);atmosphere.geometry.dispose();atmosphere.material.dispose()}
  const radius=[.72,.86,1,1.16,1.32][s.size-1],g=new THREE.SphereGeometry(radius,224,160),p=g.attributes.position,colors=[],basePositions=p.array.slice();
- const continents=centers(s.continents,19,.62*(s.land/55+.3)),islands=centers(Math.round(s.islands/4),73,.19),lakes=centers(Math.max(1,Math.round(s.lakes/13)),99,.13);
+ const lakes=centers(Math.max(1,Math.round(s.lakes/13)),99,.13);
+ const continentFrequency=1.25+Math.sqrt(s.continents)*.48+(100-s.land)*.006;
+ const landThreshold=.50+(s.ocean-62)*.0031;
+ const islandStrength=s.islands/100*.105;
  const water=new THREE.Color().setHSL(.57,.68,.19+s.water/100*.11),deepWater=new THREE.Color('#102d50'),shallow=new THREE.Color('#287f91'),sand=new THREE.Color('#cbb98a'),lowland=new THREE.Color('#557d43'),upland=new THREE.Color('#77745b'),rock=new THREE.Color('#777b7c'),snow=new THREE.Color('#e7ecec');
  const landField=(x,y,z,list)=>{let value=-1;for(const q of list){const dot=THREE.MathUtils.clamp(x*q.x+y*q.y+z*q.z,-1,1),angle=Math.acos(dot),edge=Math.acos(THREE.MathUtils.clamp(1-q.r,-1,1));const broad=1-THREE.MathUtils.smoothstep(angle,edge-.12,edge+.12);value=Math.max(value,broad*q.h)}return value};
  const landValues=[];
  for(let i=0;i<p.count;i++){const x=basePositions[i*3]/radius,y=basePositions[i*3+1]/radius,z=basePositions[i*3+2]/radius;
-  const continental=landField(x,y,z,continents),island=landField(x,y,z,islands)*.72,shape=Math.max(continental,island);
-  const n=fbm(x*3.2+1.7,y*3.2-4.1,z*3.2+2.3),fine=fbm(x*10.5-2,y*10.5+5,z*10.5+8);
-  const oceanBias=(s.ocean-62)/150,coastNoise=(n-.5)*.24+(fine-.5)*.055;
-  let elevation=shape-.43-oceanBias+coastNoise;
-  const ridge= Math.pow(Math.max(0,fbm(x*5.5+13,y*5.5,z*5.5-9)-.57),1.7)*s.mountains/100*.72;
+  // Continuous 3D noise on the sphere creates connected, irregular continents
+  // instead of isolated circular blobs around randomly placed centers.
+  const warpX=(fbm(x*1.7+11,y*1.7-4,z*1.7+7)-.5)*.42;
+  const warpY=(fbm(x*1.7-8,y*1.7+9,z*1.7+2)-.5)*.42;
+  const warpZ=(fbm(x*1.7+3,y*1.7+5,z*1.7-12)-.5)*.42;
+  const wx=x+warpX,wy=y+warpY,wz=z+warpZ;
+  const continental=fbm(wx*continentFrequency+2,wy*continentFrequency-5,wz*continentFrequency+8);
+  const detail=fbm(x*5.4+1,y*5.4-3,z*5.4+6);
+  const archipelago=fbm(x*9.5-7,y*9.5+4,z*9.5+2);
+  const n=fbm(x*2.8+1.7,y*2.8-4.1,z*2.8+2.3),fine=fbm(x*10.5-2,y*10.5+5,z*10.5+8);
+  const shape=continental+(detail-.5)*.105+Math.max(0,archipelago-.59)*islandStrength*2.2;
+  const coastNoise=(n-.5)*.10+(fine-.5)*.025;
+  // Land height follows a continuous field, with subtle coastal shelves.
+  let elevation=(shape-landThreshold+coastNoise)*.72;
+  const ridge=Math.pow(Math.max(0,fbm(wx*5.5+13,wy*5.5,wz*5.5-9)-.60),1.7)*s.mountains/100*.20;
   elevation+=ridge;
   landValues.push({x,y,z,elevation,n,fine});
  }
@@ -58,13 +71,17 @@ function generate(s){
   p.setXYZ(i,v.x*(radius+relief),v.y*(radius+relief),v.z*(radius+relief));
   let col;
   if(h<0){const depth=THREE.MathUtils.clamp(-h*2.2,0,1);col=shallow.clone().lerp(water,depth).lerp(deepWater,Math.min(1,depth*.68));}
-  else if(h<.035)col=sand.clone().lerp(new THREE.Color('#b9a477'),THREE.MathUtils.clamp(h*18,0,1));
-  else if(h<.22){const dry=THREE.MathUtils.clamp((v.n-.48)*1.8,0,.62);col=lowland.clone().lerp(new THREE.Color('#82904b'),dry);}
-  else if(h<.38)col=new THREE.Color('#77734f').lerp(new THREE.Color('#9b8058'),THREE.MathUtils.clamp((h-.22)*5,0,1));
-  else if(h<.58)col=new THREE.Color('#766b5a').lerp(new THREE.Color('#8b8980'),THREE.MathUtils.clamp((h-.38)*4,0,1));
-  else col=new THREE.Color('#8b8980').lerp(snow,THREE.MathUtils.clamp((h-.58)*3.2,0,.78));
-  const polarSnow=Math.max(0,(Math.abs(v.y)-.84)/.16)*THREE.MathUtils.clamp(h*3,0,1);
-  if(h>.08)col.lerp(snow,polarSnow*.78);
+  else if(h<.025)col=sand.clone().lerp(new THREE.Color('#b9a477'),THREE.MathUtils.clamp(h*24,0,1));
+  else if(h<.20){
+    const forest=THREE.MathUtils.clamp((.52-v.n)*1.6,0,.55);
+    const dry=THREE.MathUtils.clamp((v.n-.61)*2.0,0,.72);
+    col=new THREE.Color('#668b45').lerp(new THREE.Color('#315f3b'),forest).lerp(new THREE.Color('#b29a60'),dry);
+  }
+  else if(h<.34)col=new THREE.Color('#668052').lerp(new THREE.Color('#8b795b'),THREE.MathUtils.clamp((h-.20)*5.5,0,1));
+  else if(h<.48)col=new THREE.Color('#776b59').lerp(new THREE.Color('#918b7e'),THREE.MathUtils.clamp((h-.34)*7,0,1));
+  else col=new THREE.Color('#918b7e').lerp(snow,THREE.MathUtils.clamp((h-.48)*3.5,0,.82));
+  const polarSnow=Math.max(0,(Math.abs(v.y)-.91)/.09)*THREE.MathUtils.clamp((h-.16)*5,0,1);
+  if(h>.16)col.lerp(snow,polarSnow*.82);
   if(lakeValue>.5&&v.elevation>0)col=new THREE.Color('#287b9a');
   colors.push(col.r,col.g,col.b);
  }
