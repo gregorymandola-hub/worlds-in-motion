@@ -21,11 +21,30 @@ scene.add(new THREE.AmbientLight(0x7894bd,.58));const sun=new THREE.DirectionalL
 const world=new THREE.Group();scene.add(world);
 let seed=Math.floor(Math.random()*2147483646)+1;function rand(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646}
 function noise(x,y,z){return Math.sin(x*13+Math.sin(y*7+z*3))*Math.cos(y*15+Math.sin(z*8))*Math.sin(z*12+x*4)}
-// The number and arrangement of continental regions vary from world to world.
-const continentCount=3+Math.floor(rand()*8),continents=[];
-for(let i=0;i<continentCount;i++){const y=rand()*2-1,t=rand()*Math.PI*2,s=Math.sqrt(1-y*y);continents.push({c:new THREE.Vector3(Math.cos(t)*s,y,Math.sin(t)*s).normalize(),size:.38+rand()*.42,weight:.82+rand()*.36,warp:rand()*Math.PI*2})}
-function landField(x,y,z){const q=new THREE.Vector3(x,y,z);let field=-2;for(const a of continents){const d=Math.acos(THREE.MathUtils.clamp(q.dot(a.c),-1,1));const wobble=.075*noise(x+Math.sin(a.warp),y+Math.cos(a.warp),z);const edge=(a.size-d+wobble)/a.size;field=Math.max(field,edge*a.weight)}return field+.10*noise(x,y,z)+.045*noise(x*2.1,y*2.1,z*2.1)}
-function elevation(x,y,z){const f=landField(x,y,z);if(f<=.035)return 0;const inland=THREE.MathUtils.clamp((f-.035)/.75,0,1);const broad=inland**1.35;const detail=.006*noise(x*3.2,y*3.2,z*3.2)+.003*noise(x*8,y*8,z*8);return .004+broad*.078+detail}
+// Variable world generation: continent count, sizes, spacing and island systems all vary.
+const continentCount=4+Math.floor(rand()*7),continents=[];
+for(let i=0;i<continentCount;i++){
+ const y=rand()*2-1,t=rand()*Math.PI*2,s=Math.sqrt(1-y*y);
+ continents.push({c:new THREE.Vector3(Math.cos(t)*s,y,Math.sin(t)*s).normalize(),size:.72+rand()*.68,weight:.9+rand()*.25,warp:rand()*Math.PI*2});
+}
+// Independent island arcs plus clusters around some continental margins.
+const islands=[];
+const islandCount=35+Math.floor(rand()*65);
+for(let i=0;i<islandCount;i++){
+ let center;
+ if(i%3===0&&continents.length){const parent=continents[Math.floor(rand()*continents.length)];const axis=new THREE.Vector3(rand()-.5,rand()-.5,rand()-.5).normalize();center=parent.c.clone().addScaledVector(axis,.45+rand()*.65).normalize()}
+ else{const y=rand()*2-1,t=rand()*Math.PI*2,k=Math.sqrt(1-y*y);center=new THREE.Vector3(Math.cos(t)*k,y,Math.sin(t)*k)}
+ islands.push({c:center,size:.035+Math.pow(rand(),1.8)*.16,weight:.85+rand()*.35});
+}
+function noise(x,y,z){return Math.sin(x*13+Math.sin(y*7+z*3))*Math.cos(y*15+Math.sin(z*8))*Math.sin(z*12+x*4)}
+function landField(x,y,z){
+ const q=new THREE.Vector3(x,y,z);let field=-2;
+ for(const a of continents){const d=Math.acos(THREE.MathUtils.clamp(q.dot(a.c),-1,1));const wobble=.09*noise(x+Math.sin(a.warp),y+Math.cos(a.warp),z);const edge=(a.size-d+wobble)/a.size;field=Math.max(field,edge*a.weight)}
+ // Island chains have their own sizes and can form large islands as well as small islets.
+ for(const a of islands){const d=Math.acos(THREE.MathUtils.clamp(q.dot(a.c),-1,1));const edge=(a.size-d)/a.size;field=Math.max(field,edge*a.weight)}
+ return field+.085*noise(x,y,z)+.035*noise(x*2.1,y*2.1,z*2.1)
+}
+function elevation(x,y,z){const f=landField(x,y,z);if(f<=.035)return 0;const inland=THREE.MathUtils.clamp((f-.035)/.75,0,1);const broad=inland**1.3;const detail=.006*noise(x*3.2,y*3.2,z*3.2)+.003*noise(x*8,y*8,z*8);return .004+broad*.078+detail}
 const geo=new THREE.SphereGeometry(1,240,180),p=geo.attributes.position,colors=[];
 for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),h=elevation(x,y,z);p.setXYZ(i,x*(1+h),y*(1+h),z*(1+h));let c;if(h<=.004)c=new THREE.Color('#c9b88b');else if(h<.018)c=new THREE.Color('#b5aa76').lerp(new THREE.Color('#66834c'),(h-.004)/.014);else if(h<.052)c=new THREE.Color('#477b4b').lerp(new THREE.Color('#315f3c'),(h-.018)/.034);else if(h<.068)c=new THREE.Color('#777b75');else c=new THREE.Color('#e2e7e5');const variation=.94+.06*Math.sin(x*47+y*29+z*33);c.multiplyScalar(variation);colors.push(c.r,c.g,c.b)}
 geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
