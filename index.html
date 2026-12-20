@@ -6,14 +6,21 @@
 <title>Worlds in Motion</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font-family:system-ui,sans-serif}canvas{display:block}#ui{position:fixed;left:16px;right:16px;bottom:18px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;border:1px solid #26364d;border-radius:14px;background:#091323d9;backdrop-filter:blur(12px)}button{border:1px solid #3b5270;border-radius:9px;background:#172840;color:#fff;padding:9px 14px;font-size:14px}#title{position:fixed;top:18px;left:20px;font-size:12px;letter-spacing:.16em;color:#a9bad2}#title b{display:block;font-size:18px;letter-spacing:.04em;color:white;margin-top:4px}#clock{font-size:12px;color:#bdcce0;padding:0 8px}
+
+#creator{position:fixed;inset:0;z-index:5;overflow:auto;background:radial-gradient(ellipse at 70% 20%,#142a42 0%,#050b16 55%,#02050b 100%);padding:28px 18px 36px;display:flex;justify-content:center;align-items:flex-start}
+.panel{width:min(100%,760px);margin:auto;background:#0a1423ed;border:1px solid #30445f;border-radius:20px;padding:24px;box-shadow:0 24px 80px #0009}
+.eyebrow{font-size:11px;letter-spacing:.22em;color:#8eabc9}.panel h1{font-size:clamp(28px,6vw,44px);margin:8px 0}.intro{color:#aebed1;line-height:1.5;margin:0 0 24px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}.control{padding:13px;border:1px solid #263a53;border-radius:12px;background:#0e1b2d}.control label{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:12px}.control output{color:#a9cbed;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#83b5df}.section{font-size:12px;letter-spacing:.14em;color:#8da8c5;margin:22px 0 10px}.actions{display:flex;gap:10px;margin-top:22px}.actions button{flex:1;padding:14px;font-weight:650}.primary{background:#d4e6f6;color:#0a1726;border-color:#d4e6f6}.secondary{background:#172840}
+#game{display:none}#creator.hidden{display:none}
+@media(max-width:560px){#creator{padding:14px 10px 24px}.panel{padding:18px}.controls{grid-template-columns:1fr;gap:10px}.actions{flex-direction:column}}
 </style>
 </head>
 <body>
-<div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
+<div id="game">\n<div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
 <div id="ui"><button id="pause">Pause</button><button data-speed="1">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><span id="clock">Day 001 · Year 0001</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);
+document.querySelector('#generate').addEventListener('click',()=>{document.querySelector('#creator').classList.add('hidden');document.querySelector('#game').style.display='block'});\nconst fields=['continents','ocean','land','islands','lakes','mountains','size','tilt','water','plates'];const labels={size:['Tiny','Small','Earth-like','Large','Super-Earth']};function sync(id){const el=document.getElementById(id),out=document.getElementById(id+'Val');out.textContent=labels[id]?labels[id][+el.value-1]:(id==='continents'||id==='plates'?el.value:(id==='tilt'?el.value+'°':el.value+'%'))}fields.forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',()=>sync(id))});document.querySelector('#randomize').addEventListener('click',()=>fields.forEach(id=>{const el=document.getElementById(id);el.value=Math.floor(Math.random()*(+el.max- +el.min+1))+ +el.min;sync(id)}));\nconst scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.2;
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.AmbientLight(0x7894bd,.55));const sun=new THREE.DirectionalLight(0xffe8c5,2.3);sun.position.set(5,2,4);scene.add(sun);
