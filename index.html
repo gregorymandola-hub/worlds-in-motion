@@ -33,7 +33,7 @@ const geo=new THREE.SphereGeometry(1,160,120),p=geo.attributes.position,colors=[
 for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),h=elevation(x,y,z);p.setXYZ(i,x*(1+h),y*(1+h),z*(1+h));let c;if(h<=.004)c=new THREE.Color('#c9b88b');else if(h<.018)c=new THREE.Color('#b5aa76').lerp(new THREE.Color('#66834c'),(h-.004)/.014);else if(h<.052)c=new THREE.Color('#477b4b').lerp(new THREE.Color('#315f3c'),(h-.018)/.034);else if(h<.068)c=new THREE.Color('#777b75');else c=new THREE.Color('#e2e7e5');const variation=.94+.06*Math.sin(x*47+y*29+z*33);c.multiplyScalar(variation);colors.push(c.r,c.g,c.b)}
 geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
 world.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})));
-const largest=continents.reduce((a,b)=>b.size>a.size?b:a,continents[0]);world.quaternion.setFromUnitVectors(largest.c.clone().normalize(),new THREE.Vector3(0,0,1));
+const largest=continents.reduce((a,b)=>b.r>a.r?b:a,continents[0]);world.quaternion.setFromUnitVectors(new THREE.Vector3(largest.x,largest.y,largest.z).normalize(),new THREE.Vector3(0,0,1));
 const ocean=new THREE.Mesh(new THREE.SphereGeometry(.999,128,96),new THREE.MeshPhongMaterial({color:0x123f68,shininess:42,specular:0x315b7c}));world.add(ocean);
 const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.075,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.09,side:THREE.BackSide}));world.add(atmosphere);
 // Plate cells are a visualization layer only at this stage; plate motion and geology are not yet simulated.
