@@ -12,8 +12,8 @@
 <div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
 <div id="hint">Drag to rotate · Pinch or scroll to zoom</div>
 <div id="ui"><button id="pause">Pause</button><button data-speed="1" class="active">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><button id="plates">Plate borders: off</button><span id="clock">Day 001 · Year 0001</span></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+<script>
+import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js').then(THREE=>{
 window.addEventListener('error',e=>{const n=document.createElement('div');n.textContent='Planet rendering error: '+(e.message||'unknown error');n.style.cssText='position:fixed;top:110px;left:16px;right:16px;padding:12px;background:#421d26;color:white;border-radius:8px;z-index:99;font:13px system-ui';document.body.appendChild(n)});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.15;
@@ -51,4 +51,5 @@ document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{speed=+b.dat
 document.querySelector('#plates').onclick=e=>{boundary.visible=!boundary.visible;e.target.textContent='Plate borders: '+(boundary.visible?'on':'off');e.target.classList.toggle('active',boundary.visible)};
 function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running){world.rotation.y+=dt*.10;days+=dt*speed*3;document.querySelector('#clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+}).catch(error=>{const n=document.createElement('div');n.textContent='Unable to start 3D engine: '+(error?.message||error);n.style.cssText='position:fixed;top:110px;left:16px;right:16px;padding:14px;background:#421d26;color:white;border-radius:8px;z-index:9999;font:14px system-ui;overflow-wrap:anywhere';document.body.appendChild(n)});
 </script></body></html>
