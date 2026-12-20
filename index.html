@@ -41,11 +41,12 @@ function generate(s){
  const lakes=centers(Math.max(1,Math.round(s.lakes/13)),99,.13);
  // Average landmass size controls the scale of continents AND islands.
  // Lower frequency = larger connected landforms; higher frequency = smaller ones.
- const landmassScale=1.58-((s.land-20)/80)*.98;
- const continentFrequency=(2.8+Math.sqrt(s.continents)*.82)*landmassScale;
+ const landmassT=(s.land-20)/80;
+ // A broad frequency range makes the slider visibly change geographic scale.
+ const continentFrequency=(8.2-landmassT*6.1)*(1+Math.sqrt(s.continents)*.12);
  const landThreshold=.49+(s.ocean-62)*.0025;
- const islandStrength=s.islands/100*.12;
- const islandFrequency=13*landmassScale;
+ const islandStrength=s.islands/100*.16;
+ const islandFrequency=18.5-landmassT*13.5;
  const water=new THREE.Color().setHSL(.57,.68,.19+s.water/100*.11),deepWater=new THREE.Color('#102d50'),shallow=new THREE.Color('#287f91'),sand=new THREE.Color('#cbb98a'),lowland=new THREE.Color('#557d43'),upland=new THREE.Color('#77745b'),rock=new THREE.Color('#777b7c'),snow=new THREE.Color('#e7ecec');
  const landField=(x,y,z,list)=>{let value=-1;for(const q of list){const dot=THREE.MathUtils.clamp(x*q.x+y*q.y+z*q.z,-1,1),angle=Math.acos(dot),edge=Math.acos(THREE.MathUtils.clamp(1-q.r,-1,1));const broad=1-THREE.MathUtils.smoothstep(angle,edge-.12,edge+.12);value=Math.max(value,broad*q.h)}return value};
  const landValues=[];
