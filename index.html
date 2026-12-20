@@ -36,7 +36,7 @@ for(let i=0;i<islandCount;i++){
  else{const y=rand()*2-1,t=rand()*Math.PI*2,k=Math.sqrt(1-y*y);center=new THREE.Vector3(Math.cos(t)*k,y,Math.sin(t)*k)}
  islands.push({c:center,size:.035+Math.pow(rand(),1.8)*.16,weight:.85+rand()*.35});
 }
-function noise(x,y,z){return Math.sin(x*13+Math.sin(y*7+z*3))*Math.cos(y*15+Math.sin(z*8))*Math.sin(z*12+x*4)}
+
 function landField(x,y,z){
  const q=new THREE.Vector3(x,y,z);let field=-2;
  for(const a of continents){const d=Math.acos(THREE.MathUtils.clamp(q.dot(a.c),-1,1));const wobble=.09*noise(x+Math.sin(a.warp),y+Math.cos(a.warp),z);const edge=(a.size-d+wobble)/a.size;field=Math.max(field,edge*a.weight)}
