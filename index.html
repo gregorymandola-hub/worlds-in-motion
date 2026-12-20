@@ -31,28 +31,51 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);const c
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.AmbientLight(0x7894bd,.62));const sun=new THREE.DirectionalLight(0xffe8c5,2.2);sun.position.set(5,2,4);scene.add(sun);const world=new THREE.Group();scene.add(world);let planet=null,atmosphere=null;
 const rand=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-function centers(count,seed,spread){const a=[];for(let i=0;i<count;i++){const y=1-2*(i+.5)/count,t=Math.PI*(1+Math.sqrt(5))*i+seed;a.push({x:Math.cos(t)*Math.sqrt(1-y*y),y,z:Math.sin(t)*Math.sqrt(1-y*y),r:spread*(.72+rand(i+seed)*.58),h:.75+rand(i+seed+80)*.55})}return a}
+function centers(count,seed,spread){const a=[];for(let i=0;i<count;i++){const y=1-2*(i+.5)/count,t=Math.PI*(1+Math.sqrt(5))*i+seed;a.push({x:Math.cos(t)*Math.sqrt(1-y*y),y,z:Math.sin(t)*Math.sqrt(1-y*y),r:spread*(.78+rand(i+seed)*.5),h:.8+rand(i+seed+80)*.45})}return a}
+function hash3(x,y,z){let n=x*127.1+y*311.7+z*74.7;return rand(n)}
+function noise3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=x-X,v=y-Y,w=z-Z,fade=t=>t*t*(3-2*t),a=fade(u),b=fade(v),d=fade(w),mix=(p,q,t)=>p+(q-p)*t;const n000=hash3(X,Y,Z),n100=hash3(X+1,Y,Z),n010=hash3(X,Y+1,Z),n110=hash3(X+1,Y+1,Z),n001=hash3(X,Y,Z+1),n101=hash3(X+1,Y,Z+1),n011=hash3(X,Y+1,Z+1),n111=hash3(X+1,Y+1,Z+1);return mix(mix(mix(n000,n100,a),mix(n010,n110,a),b),mix(mix(n001,n101,a),mix(n011,n111,a),b),d)}
+function fbm(x,y,z){return noise3(x,y,z)*.57+noise3(x*2.03+8,y*2.03-3,z*2.03+5)*.29+noise3(x*4.1-2,y*4.1+7,z*4.1)*.14}
 function generate(s){
  if(planet){world.remove(planet);planet.geometry.dispose();planet.material.dispose()}if(atmosphere){world.remove(atmosphere);atmosphere.geometry.dispose();atmosphere.material.dispose()}
- const radius=[.72,.86,1,1.16,1.32][s.size-1],g=new THREE.SphereGeometry(radius,192,144),p=g.attributes.position,colors=[];
- const continents=centers(s.continents,19,.48*(s.land/55+.35)),islands=centers(Math.round(s.islands/5),73,.12),plates=centers(s.plates,211,1.2),lakes=centers(Math.round(s.lakes/8),99,.16),sea=(s.ocean-62)/190,water=new THREE.Color().setHSL(.56,.62,.22+s.water/100*.12);
- for(let i=0;i<p.count;i++){const x=p.getX(i)/radius,y=p.getY(i)/radius,z=p.getZ(i)/radius;let land=-2,island=0;
-  for(const c of continents){const d=x*c.x+y*c.y+z*c.z;land=Math.max(land,(d-(1-c.r))*c.h)}
-  for(const c of islands){const d=x*c.x+y*c.y+z*c.z;island=Math.max(island,(d-(1-c.r))*c.h)}
-  let boundary=0;for(let j=0;j<plates.length;j++){const d=x*plates[j].x+y*plates[j].y+z*plates[j].z;for(let k=j+1;k<plates.length;k++){const d2=x*plates[k].x+y*plates[k].y+z*plates[k].z;boundary=Math.max(boundary,Math.max(0,.035-Math.abs(d-d2)))}}
-  const detail=Math.sin(x*13+y*7+z*9)*.035+Math.sin(x*27-z*19+y*15)*.018,h=Math.max(land,island*.7)+detail+boundary*s.mountains/100*1.1-sea;let c;
-  if(h<0)c=water.clone().lerp(new THREE.Color('#2b8293'),Math.min(1,(h+1.2)*.28));else if(h<.035)c=new THREE.Color('#c9b987');else if(h<.18)c=new THREE.Color('#4d8751').lerp(new THREE.Color('#9b9b61'),Math.min(1,h*2));else if(h<.32)c=new THREE.Color('#777b70');else c=new THREE.Color('#e3e9e8');
-  if(h>.035&&h<.22){let lake=0;for(const q of lakes){const d=x*q.x+y*q.y+z*q.z;lake=Math.max(lake,Math.max(0,(d-(1-q.r))*18))}if(lake>.35)c=new THREE.Color('#287b9a')}
-  colors.push(c.r,c.g,c.b)
+ const radius=[.72,.86,1,1.16,1.32][s.size-1],g=new THREE.SphereGeometry(radius,224,160),p=g.attributes.position,colors=[],basePositions=p.array.slice();
+ const continents=centers(s.continents,19,.62*(s.land/55+.3)),islands=centers(Math.round(s.islands/4),73,.19),lakes=centers(Math.max(1,Math.round(s.lakes/13)),99,.13);
+ const water=new THREE.Color().setHSL(.57,.68,.19+s.water/100*.11),deepWater=new THREE.Color('#102d50'),shallow=new THREE.Color('#287f91'),sand=new THREE.Color('#cbb98a'),lowland=new THREE.Color('#557d43'),upland=new THREE.Color('#77745b'),rock=new THREE.Color('#777b7c'),snow=new THREE.Color('#e7ecec');
+ const landField=(x,y,z,list)=>{let value=-1;for(const q of list){const dot=THREE.MathUtils.clamp(x*q.x+y*q.y+z*q.z,-1,1),angle=Math.acos(dot),edge=Math.acos(THREE.MathUtils.clamp(1-q.r,-1,1));const broad=1-THREE.MathUtils.smoothstep(angle,edge-.12,edge+.12);value=Math.max(value,broad*q.h)}return value};
+ const landValues=[];
+ for(let i=0;i<p.count;i++){const x=basePositions[i*3]/radius,y=basePositions[i*3+1]/radius,z=basePositions[i*3+2]/radius;
+  const continental=landField(x,y,z,continents),island=landField(x,y,z,islands)*.72,shape=Math.max(continental,island);
+  const n=fbm(x*3.2+1.7,y*3.2-4.1,z*3.2+2.3),fine=fbm(x*10.5-2,y*10.5+5,z*10.5+8);
+  const oceanBias=(s.ocean-62)/150,coastNoise=(n-.5)*.24+(fine-.5)*.055;
+  let elevation=shape-.43-oceanBias+coastNoise;
+  const ridge= Math.pow(Math.max(0,fbm(x*5.5+13,y*5.5,z*5.5-9)-.57),1.7)*s.mountains/100*.72;
+  elevation+=ridge;
+  landValues.push({x,y,z,elevation,n,fine});
  }
- g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));planet=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96}));world.add(planet);
- atmosphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.035,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.105,side:THREE.BackSide}));world.add(atmosphere);world.rotation.set(0,0,THREE.MathUtils.degToRad(s.tilt));camera.position.z=radius*4.1;
+ for(let i=0;i<p.count;i++){const v=landValues[i];let h=v.elevation;const isLand=h>0;
+  let lakeValue=0;if(isLand&&s.lakes>0){for(const q of lakes){const dot=THREE.MathUtils.clamp(v.x*q.x+v.y*q.y+v.z*q.z,-1,1),a=Math.acos(dot),r=Math.acos(1-q.r);lakeValue=Math.max(lakeValue,1-THREE.MathUtils.smoothstep(a,r*.72,r*1.22))}}
+  if(lakeValue>.5&&h<.2)h=-.018;
+  const relief=Math.max(0,h)*.16+Math.max(0,v.fine-.58)*.018;
+  p.setXYZ(i,v.x*(radius+relief),v.y*(radius+relief),v.z*(radius+relief));
+  let col;
+  if(h<0){const depth=THREE.MathUtils.clamp(-h*2.8,0,1);col=shallow.clone().lerp(water,depth).lerp(deepWater,Math.min(1,depth*.72));}
+  else if(h<.025)col=sand.clone().lerp(lowland,.22);
+  else if(h<.16)col=lowland.clone().lerp(new THREE.Color('#8a9a54'),THREE.MathUtils.clamp((v.n-.35)*1.4,0,.7));
+  else if(h<.29)col=upland.clone().lerp(rock,THREE.MathUtils.clamp((h-.16)*5,0,1));
+  else col=rock.clone().lerp(snow,THREE.MathUtils.clamp((h-.29)*5,0,.95));
+  if(lakeValue>.5&&v.elevation>0)col=new THREE.Color('#287b9a');
+  colors.push(col.r,col.g,col.b);
+ }
+ p.needsUpdate=true;g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ planet=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}));world.add(planet);
+ atmosphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.025,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.09,side:THREE.BackSide}));world.add(atmosphere);
+ world.rotation.set(0,0,THREE.MathUtils.degToRad(s.tilt));fitPlanet(radius);
 }
+function fitPlanet(radius){const fov=THREE.MathUtils.degToRad(camera.fov),vertical=radius/Math.sin(fov/2)*1.18,horizontal=radius/Math.sin(Math.atan(Math.tan(fov/2)*camera.aspect))*1.18;camera.position.z=Math.max(vertical,horizontal);camera.near=Math.max(.01,radius*.01);camera.far=100;camera.updateProjectionMatrix()}
 const sg=new THREE.BufferGeometry(),stars=[];for(let i=0;i<1500;i++){const r=18+Math.random()*25,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);stars.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc8d8f2,size:.05})));
 let running=true,speed=1,days=0,last=performance.now(),drag=false,px=0,py=0;
-renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.003,2.1,8)},{passive:true});
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.003,.9,12)},{passive:true});
 document.getElementById('pause').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>speed=+b.dataset.speed);
 document.getElementById('generate').onclick=()=>{generate(readSettings());document.getElementById('creator').classList.add('hidden');document.getElementById('ui').hidden=false};document.getElementById('edit').onclick=()=>{document.getElementById('creator').classList.remove('hidden');document.getElementById('ui').hidden=true};
 function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running&&planet){world.rotation.y+=dt*.12;days+=dt*speed*3;document.getElementById('clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));if(planet)fitPlanet([.72,.86,1,1.16,1.32][readSettings().size-1]);else camera.updateProjectionMatrix()});
 </script></body></html>
