@@ -99,7 +99,27 @@ function generate(s){
   colors.push(col.r,col.g,col.b);
  }
  p.needsUpdate=true;g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- planet=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}));world.add(planet);
+ const oceanUniforms={uOceanTime:{value:0}};
+ const surfaceMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:.02});
+ surfaceMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.uOceanTime=oceanUniforms.uOceanTime;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPlanetWorldPosition;');
+  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvPlanetWorldPosition=worldPosition.xyz;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uOceanTime;\nvarying vec3 vPlanetWorldPosition;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float oceanMask=smoothstep(0.035,0.16,vColor.b-vColor.r*0.72);
+   vec3 oceanP=normalize(vPlanetWorldPosition);
+   float waveA=sin(oceanP.x*145.0+oceanP.z*92.0+uOceanTime*0.75)*sin(oceanP.y*118.0-oceanP.z*73.0-uOceanTime*0.52);
+   float waveB=sin(oceanP.x*310.0-oceanP.y*205.0+uOceanTime*0.95)*sin(oceanP.z*260.0+oceanP.y*170.0-uOceanTime*0.8);
+   float shimmer=smoothstep(0.68,0.98,waveA*0.55+waveB*0.45);
+   diffuseColor.rgb+=vec3(0.10,0.19,0.23)*oceanMask*(0.08+shimmer*0.34);
+  `);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <roughness_fragment>',`#include <roughness_fragment>
+   roughnessFactor=mix(roughnessFactor,0.24,oceanMask);
+  `);
+ };
+ surfaceMaterial.customProgramCacheKey=()=> 'earth-ocean-shimmer-v1';
+ planet=new THREE.Mesh(g,surfaceMaterial);planet.userData.oceanUniforms=oceanUniforms;world.add(planet);
  atmosphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.025,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.09,side:THREE.BackSide}));world.add(atmosphere);
  world.rotation.set(0,0,THREE.MathUtils.degToRad(s.tilt));fitPlanet(radius);
 }
@@ -109,6 +129,6 @@ let running=true,speed=1,days=0,last=performance.now(),drag=false,px=0,py=0;
 renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.003,.9,12)},{passive:true});
 document.getElementById('pause').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>speed=+b.dataset.speed);
 document.getElementById('generate').onclick=()=>{generate(readSettings());document.getElementById('creator').classList.add('hidden');document.getElementById('ui').hidden=false};document.getElementById('edit').onclick=()=>{document.getElementById('creator').classList.remove('hidden');document.getElementById('ui').hidden=true};
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(running&&planet){world.rotation.y+=dt*.12;days+=dt*speed*3;document.getElementById('clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}renderer.render(scene,camera)}requestAnimationFrame(tick);
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(planet){if(running){world.rotation.y+=dt*.12;days+=dt*speed*3;document.getElementById('clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}if(planet.userData.oceanUniforms)planet.userData.oceanUniforms.uOceanTime.value=now*.001}renderer.render(scene,camera)}requestAnimationFrame(tick);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));if(planet)fitPlanet([.72,.86,1,1.16,1.32][readSettings().size-1]);else camera.updateProjectionMatrix()});
 </script></body></html>
