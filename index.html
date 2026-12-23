@@ -1,122 +1,573 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Worlds in Motion</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNTAMED — First Playable</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#eaf1ff;font-family:system-ui,sans-serif}canvas{display:block}button{border:1px solid #3b5270;border-radius:9px;background:#172840;color:#fff;padding:10px 14px;font-size:14px;cursor:pointer}#title{position:fixed;top:16px;left:18px;font-size:11px;letter-spacing:.16em;color:#a9bad2;z-index:2;pointer-events:none}#title b{display:block;font-size:17px;color:white;margin-top:4px}#ui{position:fixed;left:12px;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;border:1px solid #26364d;border-radius:14px;background:#091323df;z-index:2}#clock{font-size:12px;color:#bdcce0;padding:0 8px}
-#creator{position:fixed;inset:0;z-index:5;overflow:auto;background:radial-gradient(ellipse at 70% 15%,#142a42,#050b16 58%,#02050b);padding:20px 12px 28px;display:flex;justify-content:center}#creator.hidden{display:none}.panel{width:min(100%,780px);margin:auto;background:#0a1423ed;border:1px solid #30445f;border-radius:20px;padding:20px}.eyebrow,.section{font-size:11px;letter-spacing:.18em;color:#8eabc9}.panel h1{font-size:clamp(28px,6vw,42px);margin:8px 0}.intro{color:#aebed1;line-height:1.5;margin:0 0 18px}.section{margin:18px 0 9px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.control{padding:11px 12px;border:1px solid #263a53;border-radius:11px;background:#0e1b2d}.control label{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:10px}.control output{color:#a9cbed;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#83b5df}.actions{display:flex;gap:10px;margin-top:20px}.actions button{flex:1;padding:13px;font-weight:650}.primary{background:#d4e6f6;color:#0a1726;border-color:#d4e6f6}.hint{font-size:12px;color:#8499b2;margin:12px 0 0}@media(max-width:560px){#creator{padding:8px}.panel{padding:15px}.controls{grid-template-columns:1fr;gap:8px}.control{padding:9px 11px}.actions{flex-direction:column}.intro{font-size:14px}}
-</style></head><body>
-<div id="title">PLANETARY EVOLUTION<b>WORLDS IN MOTION</b></div>
-<div id="ui" hidden><button id="pause">Pause</button><button data-speed="1">1×</button><button data-speed="10">10×</button><button data-speed="100">100×</button><button id="edit">Edit world</button><span id="clock">Day 001 · Year 0001</span></div>
-<div id="creator"><main class="panel"><div class="eyebrow">WORLD GENERATOR / 01</div><h1>Create your world</h1><p class="intro">Shape the starting conditions of a new planet. Generate it when you're ready, then watch its world develop.</p>
-<div class="section">GEOGRAPHY</div><div class="controls">
-<div class="control"><label for="continents">Continental regions <output id="continentsVal">7</output></label><input id="continents" type="range" min="1" max="16" value="7"></div>
-<div class="control"><label for="ocean">Ocean coverage <output id="oceanVal">68%</output></label><input id="ocean" type="range" min="35" max="90" value="68"></div>
-<div class="control"><label for="land">Average landmass size <output id="landVal">55%</output></label><input id="land" type="range" min="20" max="100" value="55"></div>
-<div class="control"><label for="islands">Island abundance <output id="islandsVal">35%</output></label><input id="islands" type="range" min="0" max="100" value="35"></div>
-<div class="control"><label for="lakes">Lake abundance <output id="lakesVal">30%</output></label><input id="lakes" type="range" min="0" max="100" value="30"></div>
-<div class="control"><label for="mountains">Mountainous terrain <output id="mountainsVal">45%</output></label><input id="mountains" type="range" min="0" max="100" value="45"></div></div>
-<div class="section">PLANET CHARACTERISTICS</div><div class="controls">
-<div class="control"><label for="size">Planet size <output id="sizeVal">Earth-like</output></label><input id="size" type="range" min="1" max="5" value="3"></div>
-<div class="control"><label for="tilt">Axial tilt <output id="tiltVal">23°</output></label><input id="tilt" type="range" min="0" max="60" value="23"></div>
-<div class="control"><label for="water">Water abundance <output id="waterVal">70%</output></label><input id="water" type="range" min="20" max="100" value="70"></div>
-<div class="control"><label for="plates">Tectonic plates <output id="platesVal">12</output></label><input id="plates" type="range" min="4" max="30" value="12"></div></div>
-<div class="actions"><button id="randomize">Randomize settings</button><button class="primary" id="generate">Generate planet</button></div><p class="hint">These settings shape initial terrain. Plate motion, climate, rivers and ecosystems are future simulation systems.</p></main></div>
+:root{color-scheme:dark;--panel:rgba(12,19,17,.86);--line:rgba(218,231,215,.18);--muted:#a9b7a7;--accent:#c7d9a7}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111a18;font-family:Inter,system-ui,Segoe UI,sans-serif;color:#f2f4ed}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 10px 35px #0005}
+#brand{position:fixed;left:18px;top:16px;padding:12px 15px;pointer-events:none}
+#brand strong{letter-spacing:.22em;font-size:15px}#brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;margin-top:3px}
+#stats{position:fixed;right:18px;top:16px;padding:11px 14px;min-width:180px;font-size:12px}
+.statrow{display:flex;justify-content:space-between;gap:22px;margin:4px 0}.statrow span:first-child{color:var(--muted)}
+#help{position:fixed;left:18px;bottom:18px;padding:12px 14px;font-size:11px;line-height:1.7;color:#e7ecdf}
+kbd{display:inline-block;border:1px solid #84918366;background:#ffffff12;border-radius:4px;padding:0 5px;font:inherit;color:#fff}
+#prompt{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:10px 16px;font-size:13px;display:none}
+#crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff9;box-shadow:0 0 0 2px #0004;transform:translate(-50%,-50%);pointer-events:none}
+#journal{position:fixed;right:18px;top:105px;width:260px;padding:14px;display:none;max-height:55vh;overflow:auto}
+#journal h2{font-size:13px;letter-spacing:.14em;margin:0 0 10px;color:var(--accent)}
+.entry{border-top:1px solid var(--line);padding:9px 0;font-size:12px}.entry small{display:block;color:var(--muted);margin-top:3px}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:10px 16px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+#start{position:fixed;inset:0;background:linear-gradient(90deg,rgba(7,13,11,.85),rgba(7,13,11,.3)),url('') center/cover;display:flex;align-items:center;padding:8vw;z-index:5}
+#start .intro{max-width:520px}#start h1{font-size:clamp(42px,7vw,78px);letter-spacing:.16em;margin:0}#start p{color:#d3ddcf;line-height:1.65;max-width:460px}
+button{border:1px solid #d7e4c4;background:#c7d9a7;color:#152018;padding:12px 20px;border-radius:7px;font-weight:700;letter-spacing:.06em;cursor:pointer}
+button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:18px}
+#map{position:fixed;left:18px;top:112px;width:142px;height:142px;border:1px solid var(--line);border-radius:8px;background:#13221d;opacity:.9}
+@media(max-width:700px){#help{font-size:10px}#stats{right:10px;top:10px}#brand{left:10px;top:10px}#map{display:none}#journal{right:10px;width:220px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 1.9</small></div>
+<div id="stats" class="panel">
+ <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
+ <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
+ <div class="statrow"><span>Weather</span><b>Clear</b></div>
+ <div class="statrow"><span>Discoveries</span><b id="count">0</b></div>
+</div>
+<canvas id="map" width="142" height="142"></canvas>
+<div id="journal" class="panel"><h2>FIELD JOURNAL</h2><div id="entries"><div style="color:#a9b7a7;font-size:12px">Nothing documented yet. Explore the area and examine interesting finds.</div></div></div>
+<div id="help" class="panel">
+ <b>CONTROLS</b><br><kbd>W A S D</kbd> Move · <kbd>Shift</kbd> Run<br><kbd>Click + Drag</kbd> Look · <kbd>C</kbd> Camera<br><kbd>E</kbd> Examine nearby find · <kbd>J</kbd> Journal<br><kbd>Release</kbd> Stop looking
+</div>
+<div id="prompt" class="panel">Press E to examine</div><div id="crosshair"></div><div id="toast" class="panel"></div>
+<div id="start"><div class="intro">
+ <div style="font-size:11px;letter-spacing:.22em;color:#c7d9a7">YOUR EXPEDITION BEGINS HERE</div>
+ <h1>UNTAMED</h1>
+ <p>A quiet stretch of wilderness. No route marked, no checklist waiting. Follow the water, climb toward the ridgeline, and see what the forest holds.</p>
+ <button id="begin">BEGIN EXPLORING</button>
+ <div id="footer">First playable prototype · 8 × 8 km world concept · Procedural local test region</div>
+</div></div>
+
+<div id="diagnostic" style="display:none;position:fixed;z-index:99999;left:16px;right:16px;top:16px;padding:14px 16px;background:#241b18;color:#fff;border:1px solid #d58b68;border-radius:10px;font:13px/1.5 system-ui;white-space:pre-wrap">
+<strong>UNTAMED could not start.</strong>
+<span id="diagnosticText"></span>
+</div>
+<script>
+(function(){
+ const show=function(message){
+  const box=document.getElementById('diagnostic');
+  const text=document.getElementById('diagnosticText');
+  if(box&&text){box.style.display='block';text.textContent='\n'+message;}
+ };
+ window.addEventListener('error',function(e){show(e.message||'A script error occurred.');});
+ window.addEventListener('unhandledrejection',function(e){show(e.reason&&e.reason.message?e.reason.message:String(e.reason||'Module loading failed.'));});
+ window.setTimeout(function(){
+  if(!document.querySelector('#game canvas')) show('No 3D canvas was created. Check your internet connection or whether the browser blocked the Three.js module from jsDelivr.');
+ },12000);
+})();
+</script>
+
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const ids=['continents','ocean','land','islands','lakes','mountains','size','tilt','water','plates'],sizeNames=['Tiny','Small','Earth-like','Large','Super-Earth'];
-function readSettings(){const s={};ids.forEach(id=>s[id]=Number(document.getElementById(id).value));return s}
-function sync(id){const e=document.getElementById(id),o=document.getElementById(id+'Val');o.textContent=id==='size'?sizeNames[+e.value-1]:id==='tilt'?e.value+'°':(['continents','plates'].includes(id)?e.value:e.value+'%')}
-ids.forEach(id=>document.getElementById(id).addEventListener('input',()=>sync(id)));
-document.getElementById('randomize').onclick=()=>ids.forEach(id=>{const e=document.getElementById(id);e.value=Math.floor(Math.random()*(+e.max- +e.min+1))+ +e.min;sync(id)});
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x030711);const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.z=4.1;
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0x7894bd,.62));const sun=new THREE.DirectionalLight(0xffe8c5,2.2);sun.position.set(5,2,4);scene.add(sun);const world=new THREE.Group();scene.add(world);let planet=null,atmosphere=null;
-const rand=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-function centers(count,seed,spread){const a=[];for(let i=0;i<count;i++){const y=1-2*(i+.5)/count,t=Math.PI*(1+Math.sqrt(5))*i+seed;a.push({x:Math.cos(t)*Math.sqrt(1-y*y),y,z:Math.sin(t)*Math.sqrt(1-y*y),r:spread*(.78+rand(i+seed)*.5),h:.8+rand(i+seed+80)*.45})}return a}
-function hash3(x,y,z){let n=x*127.1+y*311.7+z*74.7;return rand(n)}
-function noise3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=x-X,v=y-Y,w=z-Z,fade=t=>t*t*(3-2*t),a=fade(u),b=fade(v),d=fade(w),mix=(p,q,t)=>p+(q-p)*t;const n000=hash3(X,Y,Z),n100=hash3(X+1,Y,Z),n010=hash3(X,Y+1,Z),n110=hash3(X+1,Y+1,Z),n001=hash3(X,Y,Z+1),n101=hash3(X+1,Y,Z+1),n011=hash3(X,Y+1,Z+1),n111=hash3(X+1,Y+1,Z+1);return mix(mix(mix(n000,n100,a),mix(n010,n110,a),b),mix(mix(n001,n101,a),mix(n011,n111,a),b),d)}
-function fbm(x,y,z){return noise3(x,y,z)*.57+noise3(x*2.03+8,y*2.03-3,z*2.03+5)*.29+noise3(x*4.1-2,y*4.1+7,z*4.1)*.14}
-function generate(s){
- if(planet){world.remove(planet);planet.geometry.dispose();planet.material.dispose()}if(atmosphere){world.remove(atmosphere);atmosphere.geometry.dispose();atmosphere.material.dispose()}
- const radius=[.72,.86,1,1.16,1.32][s.size-1],g=new THREE.SphereGeometry(radius,224,160),p=g.attributes.position,colors=[],basePositions=p.array.slice();
- const lakes=centers(Math.max(1,Math.round(s.lakes/13)),99,.13);
- // Continents are generated from continuous spherical noise, not circular seed blobs.
- // Average landmass size controls the scale of continents AND islands.
- // Lower frequency = larger connected landforms; higher frequency = smaller ones.
- const landmassT=(s.land-20)/80;
- // Continental count controls the number/spacing of broad regions.
- // Landmass size controls how far each region expands into surrounding ocean.
- const continentFrequency=2.2+Math.sqrt(s.continents)*.48;
- let landThreshold=0;
- const islandStrength=s.islands/100*.16;
- const islandFrequency=13;
- const water=new THREE.Color().setHSL(.57,.68,.19+s.water/100*.11),deepWater=new THREE.Color('#102d50'),shallow=new THREE.Color('#287f91'),sand=new THREE.Color('#cbb98a'),lowland=new THREE.Color('#557d43'),upland=new THREE.Color('#77745b'),rock=new THREE.Color('#777b7c'),snow=new THREE.Color('#e7ecec');
- const landField=(x,y,z,list)=>{let value=-1;for(const q of list){const dot=THREE.MathUtils.clamp(x*q.x+y*q.y+z*q.z,-1,1),angle=Math.acos(dot),edge=Math.acos(THREE.MathUtils.clamp(1-q.r,-1,1));const broad=1-THREE.MathUtils.smoothstep(angle,edge-.12,edge+.12);value=Math.max(value,broad*q.h)}return value};
- const landValues=[];
- for(let i=0;i<p.count;i++){const x=basePositions[i*3]/radius,y=basePositions[i*3+1]/radius,z=basePositions[i*3+2]/radius;
-  // Continuous 3D noise on the sphere creates connected, irregular continents
-  // instead of isolated circular blobs around randomly placed centers.
-  // Multi-scale spherical noise: broad continental masses plus several
-  // independent high-frequency bands break up smooth blobs and circular bays.
-  const warpX=(fbm(x*2.4+11,y*2.4-4,z*2.4+7)-.5)*.30;
-  const warpY=(fbm(x*2.4-8,y*2.4+9,z*2.4+2)-.5)*.30;
-  const warpZ=(fbm(x*2.4+3,y*2.4+5,z*2.4-12)-.5)*.30;
-  const wx=x+warpX,wy=y+warpY,wz=z+warpZ;
-  const continental=fbm(wx*continentFrequency+2,wy*continentFrequency-5,wz*continentFrequency+8);
-  const detail=fbm(x*8.5+1,y*8.5-3,z*8.5+6);
-  const coast=fbm(x*17-7,y*17+4,z*17+2);
-  const micro=fbm(x*31+5,y*31-11,z*31+3);
-  const archipelago=fbm(x*islandFrequency-7,y*islandFrequency+4,z*islandFrequency+2);
-  const n=fbm(x*3.8+1.7,y*3.8-4.1,z*3.8+2.3),fine=fbm(x*19-2,y*19+5,z*19+8);
-  const shape=continental+(detail-.5)*.12+(coast-.5)*.055+(micro-.5)*.018+Math.max(0,archipelago-.62)*islandStrength*2.0;
-  const coastNoise=(n-.5)*.038+(fine-.5)*.026;
-  // Land height remains modest; only localized ridges create mountains.
-  const landScore=shape+coastNoise;
-  let elevation=0;
-  // Mountain ridges belong on continental crust, not out in the ocean.
-  const ridgeMask=THREE.MathUtils.smoothstep(shape+coastNoise,landThreshold-.035,landThreshold+.09);
-  const ridge=Math.pow(Math.max(0,fbm(wx*7.5+13,wy*7.5,wz*7.5-9)-.64),1.8)*s.mountains/100*.18*ridgeMask;
-  elevation+=ridge;
-  landValues.push({x,y,z,elevation,n,fine,landScore});
- }
- // Calibrate the land threshold to the requested global ocean coverage.
- const sortedScores=landValues.map(v=>v.landScore).sort((a,b)=>a-b);
- const landFraction=THREE.MathUtils.clamp((100-s.ocean)/100,.05,.95);
- landThreshold=sortedScores[Math.floor((1-landFraction)*(sortedScores.length-1))];
- for(const v of landValues)v.elevation=(v.landScore-landThreshold)*.58;
- for(let i=0;i<p.count;i++){const v=landValues[i];let h=v.elevation;const isLand=h>0;
-  let lakeValue=0;if(isLand&&s.lakes>0){for(const q of lakes){const dot=THREE.MathUtils.clamp(v.x*q.x+v.y*q.y+v.z*q.z,-1,1),a=Math.acos(dot),r=Math.acos(1-q.r);lakeValue=Math.max(lakeValue,1-THREE.MathUtils.smoothstep(a,r*.72,r*1.22))}}
-  if(lakeValue>.5&&h<.2)h=-.018;
-  // Keep the ocean surface level: fine terrain displacement is land-only.
-  const relief=Math.max(0,h)*.16+(h>0?Math.max(0,v.fine-.58)*.018:0);
-  p.setXYZ(i,v.x*(radius+relief),v.y*(radius+relief),v.z*(radius+relief));
-  let col;
-  if(h<0){const depth=THREE.MathUtils.clamp(-h*2.2,0,1);col=shallow.clone().lerp(water,depth).lerp(deepWater,Math.min(1,depth*.68));}
-  else if(h<.025)col=sand.clone().lerp(new THREE.Color('#b9a477'),THREE.MathUtils.clamp(h*24,0,1));
-  else if(h<.20){
-    const forest=THREE.MathUtils.clamp((.52-v.n)*1.6,0,.55);
-    const dry=THREE.MathUtils.clamp((v.n-.61)*2.0,0,.72);
-    col=new THREE.Color('#668b45').lerp(new THREE.Color('#315f3b'),forest).lerp(new THREE.Color('#b29a60'),dry);
-  }
-  else if(h<.34)col=new THREE.Color('#668052').lerp(new THREE.Color('#8b795b'),THREE.MathUtils.clamp((h-.20)*5.5,0,1));
-  else if(h<.48)col=new THREE.Color('#776b59').lerp(new THREE.Color('#918b7e'),THREE.MathUtils.clamp((h-.34)*7,0,1));
-  else col=new THREE.Color('#918b7e').lerp(snow,THREE.MathUtils.clamp((h-.48)*3.5,0,.82));
-  const polarSnow=Math.max(0,(Math.abs(v.y)-.91)/.09)*THREE.MathUtils.clamp((h-.16)*5,0,1);
-  if(h>.16)col.lerp(snow,polarSnow*.82);
-  if(lakeValue>.5&&v.elevation>0)col=new THREE.Color('#287b9a');
-  colors.push(col.r,col.g,col.b);
- }
- p.needsUpdate=true;g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- const surfaceMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:.02});
- planet=new THREE.Mesh(g,surfaceMaterial);world.add(planet);
- atmosphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.025,96,64),new THREE.MeshBasicMaterial({color:0x5ba8e5,transparent:true,opacity:.035,side:THREE.BackSide}));world.add(atmosphere);
- world.rotation.set(0,0,THREE.MathUtils.degToRad(s.tilt));fitPlanet(radius);
+
+const container=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9db6b0); scene.fog=new THREE.FogExp2(0x9db6b0,0.00165);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,2200);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; container.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce9e5,0x53634b,1.15));
+const sun=new THREE.DirectionalLight(0xffedcf,2.15); sun.position.set(-180,260,120); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-240;sun.shadow.camera.right=240;sun.shadow.camera.top=240;sun.shadow.camera.bottom=-240;scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const groundMat=mat(0x56744a), waterMat=new THREE.MeshStandardMaterial({color:0x397f91,roughness:.24,metalness:.08,transparent:true,opacity:.88});
+const worldSize=800, seg=320, heights=new Float32Array((seg+1)*(seg+1));
+function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
+function smoothNoise(x,z,scale){let ix=Math.floor(x/scale),iz=Math.floor(z/scale),fx=(x/scale)-ix,fz=(z/scale)-iz;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),fx),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),fx),fz)}
+function heightAt(x,z){
+ // Keep the wider landscape rolling, but soften large terrain features as
+ // they approach the river so the banks form a broad, walkable valley.
+ let broad=smoothNoise(x+1300,z-800,190)*17+smoothNoise(x,z,82)*7+smoothNoise(x-500,z+200,29)*2.2;
+ let ridge=Math.max(0,smoothNoise(x+70,z-300,250)-.53)*32;
+ const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const riverDist=Math.abs(x-riverX);
+ const valleyFade=1-THREE.MathUtils.smoothstep(riverDist,24,118);
+ broad *= 1-valleyFade*.42;
+ ridge *= 1-valleyFade*.88;
+ // A wide, shallow floodplain blends into a rounded channel rather than
+ // creating a sharp trench or a towering embankment.
+ const valley=Math.pow(Math.max(0,1-riverDist/105),2)*5.5;
+ const channelT=THREE.MathUtils.clamp((riverDist-13)/42,0,1);
+ const channelBlend=channelT*channelT*(3-2*channelT);
+ const channelDepth=4.8*(1-channelBlend);
+ return broad+ridge-valley-channelDepth-5;
 }
-function fitPlanet(radius){const fov=THREE.MathUtils.degToRad(camera.fov),vertical=radius/Math.sin(fov/2)*1.18,horizontal=radius/Math.sin(Math.atan(Math.tan(fov/2)*camera.aspect))*1.18;camera.position.z=Math.max(vertical,horizontal);camera.near=Math.max(.01,radius*.01);camera.far=100;camera.updateProjectionMatrix()}
-const sg=new THREE.BufferGeometry(),stars=[];for(let i=0;i<1500;i++){const r=18+Math.random()*25,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);stars.push(r*Math.sin(u)*Math.cos(t),r*Math.cos(u),r*Math.sin(u)*Math.sin(t))}sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc8d8f2,size:.05})));
-let running=true,speed=1,days=0,last=performance.now(),drag=false,px=0,py=0;
-renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag){world.rotation.y+=(e.clientX-px)*.006;world.rotation.x+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.003,.9,12)},{passive:true});
-document.getElementById('pause').onclick=e=>{running=!running;e.target.textContent=running?'Pause':'Resume'};document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>speed=+b.dataset.speed);
-document.getElementById('generate').onclick=()=>{generate(readSettings());document.getElementById('creator').classList.add('hidden');document.getElementById('ui').hidden=false};document.getElementById('edit').onclick=()=>{document.getElementById('creator').classList.remove('hidden');document.getElementById('ui').hidden=true};
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;if(planet){if(running){world.rotation.y+=dt*.12;days+=dt*speed*3;document.getElementById('clock').textContent='Day '+String(Math.floor(days%365)+1).padStart(3,'0')+' · Year '+String(Math.floor(days/365)+1).padStart(4,'0')}}renderer.render(scene,camera)}requestAnimationFrame(tick);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));if(planet)fitPlanet([.72,.86,1,1.16,1.32][readSettings().size-1]);else camera.updateProjectionMatrix()});
-</script></body></html>
+for(let iz=0;iz<=seg;iz++)for(let ix=0;ix<=seg;ix++){let x=(ix/seg-.5)*worldSize,z=(iz/seg-.5)*worldSize;heights[iz*(seg+1)+ix]=heightAt(x,z)}
+const geo=new THREE.PlaneGeometry(worldSize,worldSize,seg,seg);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,heights[i]);geo.computeVertexNormals();const terrain=new THREE.Mesh(geo,groundMat);terrain.receiveShadow=true;scene.add(terrain);
+// The river is a narrow ribbon that samples the terrain height at BOTH banks.
+// This keeps its bed and surface attached to the actual land instead of using
+// one world-wide, fixed water elevation.
+const waterLevel=3;
+function makeRiver(){
+ const pts=[];
+ for(let i=0;i<=100;i++){
+  let z=-390+i*7.8;
+  let x=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+  pts.push(new THREE.Vector3(x,0,z));
+ }
+ const curve=new THREE.CatmullRomCurve3(pts);
+ const verts=[],uvs=[],inds=[];
+ const steps=900;
+ for(let i=0;i<=steps;i++){
+  const t=i/steps;
+  const p=curve.getPoint(t),tan=curve.getTangent(t);
+  const side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  const width=8.0+Math.sin(t*19)*.35;
+  const lx=p.x-side.x*width,lz=p.z-side.z*width;
+  const rx=p.x+side.x*width,rz=p.z+side.z*width;
+  // A narrower surface sits inside the carved channel, leaving a visible
+  // damp shelf and sloped banks on either side.
+  const waterY=heightAt(p.x,p.z)+1.35;
+  const ly=waterY;
+  const ry=waterY;
+  verts.push(lx,ly,lz,rx,ry,rz);
+  uvs.push(0,t,1,t);
+  if(i<steps){const a=i*2;inds.push(a,a+1,a+2,a+1,a+3,a+2);}
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(inds);g.computeVertexNormals();
+ const riverMaterial=new THREE.MeshStandardMaterial({color:0x4b9caf,roughness:.12,metalness:.12,transparent:true,opacity:.78,side:THREE.DoubleSide});
+ riverMaterial.onBeforeCompile=(shader)=>{
+  shader.uniforms.uRiverTime={value:0};
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uRiverTime;\nvarying vec2 vRiverUv;');
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRiverUv=uv;\ntransformed.y += (sin(position.x*1.8 + position.z*.42 + uRiverTime*1.7)*.018 + sin(position.z*2.7-uRiverTime*1.15)*.012);');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRiverTime;\nvarying vec2 vRiverUv;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat rippleA=sin(vRiverUv.y*95.0 + vRiverUv.x*9.0 - uRiverTime*2.2);\nfloat rippleB=sin(vRiverUv.y*48.0 - vRiverUv.x*17.0 - uRiverTime*1.35);\ndiffuseColor.rgb *= 0.94 + 0.035*rippleA + 0.025*rippleB;');
+  riverMaterial.userData.shader=shader;
+ };
+ const riverMesh=new THREE.Mesh(g,riverMaterial);
+ riverMesh.renderOrder=2;
+ scene.add(riverMesh);
+ return {mesh:riverMesh,curve:curve,material:riverMaterial};
+}
+const riverSystem=makeRiver();
+// Riverbank detail: rounded stones, reeds and taller grasses are placed on
+// the actual sloping banks, with their bases sampled from the terrain height.
+const bankRockMat=mat(0x777c70),darkRockMat=mat(0x555f58);
+const reedMat=mat(0x526b3d),reedLightMat=mat(0x819052),reedDarkMat=mat(0x405735);
+const cattailMat=mat(0x493326),cattailTopMat=mat(0x65442f);
+const grassMat=mat(0x71884d),grassLightMat=mat(0x91a45d);
+const bankDetails=new THREE.Group();scene.add(bankDetails);
+
+// Wetland plants use instanced geometry: many natural-looking plants with
+// only a handful of draw calls, so the scene stays responsive in the preview.
+const reedStemGeo=new THREE.CylinderGeometry(.022,.042,1,6);
+const reedLeafGeo=new THREE.ConeGeometry(.075,1.35,5);
+const cattailHeadGeo=new THREE.CylinderGeometry(.07,.085,.5,8);
+const cattailTipGeo=new THREE.SphereGeometry(.075,7,5);
+const stemMesh=new THREE.InstancedMesh(reedStemGeo,reedMat,850);
+const leafMeshA=new THREE.InstancedMesh(reedLeafGeo,reedLightMat,1500);
+const leafMeshB=new THREE.InstancedMesh(reedLeafGeo,reedDarkMat,1500);
+const headMesh=new THREE.InstancedMesh(cattailHeadGeo,cattailMat,500);
+const tipMesh=new THREE.InstancedMesh(cattailTipGeo,cattailTopMat,500);
+const grassMeshA=new THREE.InstancedMesh(new THREE.ConeGeometry(.10,1.25,5),grassMat,1100);
+const grassMeshB=new THREE.InstancedMesh(new THREE.ConeGeometry(.065,1.0,5),grassLightMat,1100);
+const plantDummy=new THREE.Object3D();
+let stemN=0,leafNA=0,leafNB=0,headN=0,tipN=0,grassNA=0,grassNB=0;
+
+// Cattail and rush clumps are concentrated along the damp margins, not in a
+// perfectly even line. Each clump has upright stalks, arching leaves and seed heads.
+for(let i=0;i<210;i++){
+ const z=-385+Math.random()*770;
+ const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const sideSign=Math.random()<.5?-1:1;
+ const x=centerX+sideSign*(4.5+Math.random()*6.0);
+ const y=heightAt(x,z);
+ if(Math.abs(x-centerX)<9.5)continue;
+ const stalkCount=2+Math.floor(Math.random()*3);
+ for(let j=0;j<stalkCount;j++){
+  const sx=x+(Math.random()-.5)*1.0,sz=z+(Math.random()-.5)*1.0;
+  const h=1.15+Math.random()*1.65;
+  plantDummy.position.set(sx,y+h*.5,sz);
+  plantDummy.rotation.set((Math.random()-.5)*.10,Math.random()*Math.PI*2,(Math.random()-.5)*.12);
+  plantDummy.scale.set(1,h,1);plantDummy.updateMatrix();
+  if(stemN<850)stemMesh.setMatrixAt(stemN++,plantDummy.matrix);
+
+  const leafCount=2+Math.floor(Math.random()*3);
+  for(let k=0;k<leafCount;k++){
+   const a=Math.random()*Math.PI*2,len=.75+Math.random()*.85;
+   plantDummy.position.set(sx+Math.cos(a)*.12,y+len*.43,sz+Math.sin(a)*.12);
+   plantDummy.rotation.set(Math.cos(a)*.65,-a,Math.sin(a)*.65);
+   plantDummy.scale.set(.8,len,.8);plantDummy.updateMatrix();
+   if(Math.random()<.5){if(leafNA<1500)leafMeshA.setMatrixAt(leafNA++,plantDummy.matrix);}
+   else{if(leafNB<1500)leafMeshB.setMatrixAt(leafNB++,plantDummy.matrix);}
+  }
+  if(Math.random()<.62&&headN<500){
+   plantDummy.position.set(sx,y+h+.24,sz);
+   plantDummy.rotation.set(0,Math.random()*Math.PI*2,(Math.random()-.5)*.06);
+   plantDummy.scale.set(1,1+Math.random()*.2,1);plantDummy.updateMatrix();
+   headMesh.setMatrixAt(headN++,plantDummy.matrix);
+   plantDummy.position.set(sx,y+h+.49,sz);
+   plantDummy.scale.set(1,1,1);plantDummy.updateMatrix();
+   tipMesh.setMatrixAt(tipN++,plantDummy.matrix);
+  }
+ }
+}
+
+// Fine grasses form irregular patches farther up the bank.
+for(let i=0;i<1100;i++){
+ const z=-390+Math.random()*780;
+ const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const sideSign=Math.random()<.5?-1:1;
+ const x=centerX+sideSign*(7+Math.random()*14);
+ const y=heightAt(x,z);
+ const h=.55+Math.random()*1.15;
+ plantDummy.position.set(x+(Math.random()-.5)*.9,y+h*.48,z+(Math.random()-.5)*.9);
+ plantDummy.rotation.set((Math.random()-.5)*.18,Math.random()*Math.PI*2,(Math.random()-.5)*.22);
+ plantDummy.scale.set(.65,h,.65);plantDummy.updateMatrix();
+ if(Math.random()<.5){grassMeshA.setMatrixAt(grassNA++,plantDummy.matrix);}
+ else{grassMeshB.setMatrixAt(grassNB++,plantDummy.matrix);}
+}
+stemMesh.count=stemN;leafMeshA.count=leafNA;leafMeshB.count=leafNB;
+headMesh.count=headN;tipMesh.count=tipN;grassMeshA.count=grassNA;grassMeshB.count=grassNB;
+for(const mesh of [stemMesh,leafMeshA,leafMeshB,headMesh,tipMesh,grassMeshA,grassMeshB])mesh.castShadow=true;
+bankDetails.add(stemMesh,leafMeshA,leafMeshB,headMesh,tipMesh,grassMeshA,grassMeshB);
+for(let i=0;i<300;i++){
+ const z=-385+Math.random()*770;
+ const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const sideSign=Math.random()<.5?-1:1;
+ const x=centerX+sideSign*(3.6+Math.random()*3.5);
+ const y=heightAt(x,z);
+ if(Math.abs(x-centerX)<8.5)continue;
+ const size=.35+Math.random()*1.15;
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),Math.random()<.45?darkRockMat:bankRockMat);
+ rock.position.set(x,y+size*.28,z);
+ rock.scale.set(size*1.25,size*.55,size*.9);
+ rock.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);
+ rock.castShadow=true;rock.receiveShadow=true;bankDetails.add(rock);
+}
+// Riverbed gravel and sandy deposits. These sit on the carved terrain under
+// the transparent water surface, so the river has a visible natural bottom.
+const gravelMats=[
+ mat(0x77766b),mat(0x8b8576),mat(0xaaa18d),mat(0x5f665f),mat(0xb4aa92)
+];
+const pebbleGeo=new THREE.DodecahedronGeometry(1,1);
+const gravelMeshes=gravelMats.map(m=>new THREE.InstancedMesh(pebbleGeo,m,900));
+const gravelCounts=gravelMeshes.map(()=>0);
+const gravelDummy=new THREE.Object3D();
+for(let i=0;i<900;i++){
+ const z=-385+Math.random()*770;
+ const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const x=centerX+(Math.random()-.5)*10.5;
+ const y=heightAt(x,z);
+ const size=.10+Math.random()*.34;
+ const bucket=Math.floor(Math.random()*gravelMeshes.length);
+ gravelDummy.position.set(x,y+.055,z);
+ gravelDummy.rotation.set(Math.random()*.35,Math.random()*Math.PI*2,Math.random()*.35);
+ gravelDummy.scale.set(size*(.8+Math.random()*.8),size*(.38+Math.random()*.3),size*(.75+Math.random()*.8));
+ gravelDummy.updateMatrix();
+ gravelMeshes[bucket].setMatrixAt(gravelCounts[bucket]++,gravelDummy.matrix);
+}
+gravelMeshes.forEach((m,i)=>{m.count=gravelCounts[i];m.receiveShadow=true;bankDetails.add(m)});
+
+// Sandy shelves appear in broken, uneven patches along both sides of the
+// waterline rather than as perfectly straight artificial strips.
+const sandMats=[mat(0xc2ad7d),mat(0xd0bd91),mat(0xb5a078)];
+const sandGeo=new THREE.CircleGeometry(1,9);
+const sandMeshes=sandMats.map(m=>new THREE.InstancedMesh(sandGeo,m,260));
+const sandCounts=sandMeshes.map(()=>0);
+for(let i=0;i<260;i++){
+ const z=-385+Math.random()*770;
+ const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const sideSign=Math.random()<.5?-1:1;
+ const offset=8.2+Math.random()*5.5;
+ const x=centerX+sideSign*offset;
+ const y=heightAt(x,z)+.035;
+ const sizeX=1.2+Math.random()*3.4;
+ const sizeZ=1.8+Math.random()*5.2;
+ const bucket=Math.floor(Math.random()*sandMeshes.length);
+ gravelDummy.position.set(x,y,z);
+ gravelDummy.rotation.set(-Math.PI/2,0,Math.random()*Math.PI);
+ gravelDummy.scale.set(sizeX,.06,sizeZ);
+ gravelDummy.updateMatrix();
+ sandMeshes[bucket].setMatrixAt(sandCounts[bucket]++,gravelDummy.matrix);
+}
+sandMeshes.forEach((m,i)=>{m.count=sandCounts[i];m.receiveShadow=true;bankDetails.add(m)});
+
+// A few larger, smooth river stones break up the gravel bed and exposed banks.
+const riverStoneMats=[mat(0x77796f),mat(0x989184),mat(0x686e69)];
+const riverStoneGeo=new THREE.DodecahedronGeometry(1,2);
+const riverStoneMeshes=riverStoneMats.map(m=>new THREE.InstancedMesh(riverStoneGeo,m,120));
+const riverStoneCounts=riverStoneMeshes.map(()=>0);
+for(let i=0;i<120;i++){
+ const z=-385+Math.random()*770;
+ const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const inWater=Math.random()<.62;
+ const x=centerX+(inWater?(Math.random()-.5)*10:((Math.random()<.5?-1:1)*(8+Math.random()*5)));
+ const y=heightAt(x,z);
+ const size=.35+Math.random()*.85;
+ const bucket=Math.floor(Math.random()*riverStoneMeshes.length);
+ gravelDummy.position.set(x,y+size*.22,z);
+ gravelDummy.rotation.set(Math.random()*.25,Math.random()*Math.PI*2,Math.random()*.2);
+ gravelDummy.scale.set(size*1.25,size*.62,size);
+ gravelDummy.updateMatrix();
+ riverStoneMeshes[bucket].setMatrixAt(riverStoneCounts[bucket]++,gravelDummy.matrix);
+}
+riverStoneMeshes.forEach((m,i)=>{m.count=riverStoneCounts[i];m.castShadow=true;m.receiveShadow=true;bankDetails.add(m)});
+
+// Small fish schools swim along the river centerline. Their positions and
+// headings follow the curved channel; the fish remain just below the surface.
+const fishMat=new THREE.MeshStandardMaterial({color:0xb8b68a,roughness:.48,metalness:.12});
+const fishDarkMat=new THREE.MeshStandardMaterial({color:0x657e70,roughness:.5});
+const fish=[];
+const fishGeo=new THREE.ConeGeometry(.16,.72,7);
+for(let i=0;i<13;i++){
+ const group=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.17,9,7),i%3===0?fishMat:fishDarkMat);
+ body.scale.set(1.05,.78,2.05);group.add(body);
+ const tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.32,6),i%3===0?fishMat:fishDarkMat);
+ tail.position.z=.48;tail.rotation.x=-Math.PI/2;group.add(tail);
+ const fin=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,5),fishDarkMat);
+ fin.position.y=.12;fin.rotation.z=Math.PI;group.add(fin);
+ scene.add(group);
+ group.scale.setScalar(1.25);fish.push({mesh:group,t:(i/13+Math.random()*.06)%1,speed:.006+Math.random()*.004,phase:Math.random()*Math.PI*2,offset:(Math.random()-.5)*1.2});
+}
+
+// Procedural trees: instanced meshes for performance
+const trunkGeo=new THREE.CylinderGeometry(.35,.55,5,6);const leafGeo=new THREE.ConeGeometry(3.1,9,7);
+const trunkMat=mat(0x574332),leafMats=[mat(0x294d32),mat(0x355b38),mat(0x42683e),mat(0x526f43)];
+const trunks=[],canopies=[];const dummy=new THREE.Object3D();let treeData=[];
+// General woodland coverage across the region.
+for(let i=0;i<2700;i++){
+ let x=(Math.random()-.5)*worldSize,z=(Math.random()-.5)*worldSize;
+ let y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ if(Math.abs(x-riverX)<19||y<waterLevel+1)continue;
+ if(Math.random()<.12)continue;
+ let scale=.72+Math.random()*1.12;
+ treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+}
+// Dense riparian forest: trees fill both sides of the stream, with a narrow
+// natural opening left immediately beside the water for reeds, gravel and access.
+for(let i=0;i<2100;i++){
+ let z=-390+Math.random()*780;
+ let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ let side=Math.random()<.5?-1:1;
+ let distance=20+Math.random()*78;
+ let x=riverX+side*distance;
+ let y=heightAt(x,z);
+ if(y<waterLevel+1)continue;
+ // Small gaps create uneven glades rather than a perfectly continuous wall.
+ if(Math.random()<.09)continue;
+ let scale=.82+Math.random()*1.28;
+ treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+}
+// Transitional hillside forest: fill the broad empty slope between the
+// low riverbank vegetation and the mature tree stands on the higher ground.
+for(let i=0;i<3600;i++){
+ let z=-395+Math.random()*790;
+ let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ let side=Math.random()<.5?-1:1;
+ // Dense near the lower slope, then gradually more open toward the ridge.
+ let distance=42+Math.random()*165;
+ let x=riverX+side*distance;
+ let y=heightAt(x,z);
+ if(y<waterLevel+1)continue;
+ if(Math.random()<.08)continue;
+ // Trees become a little taller on higher ground, with natural variation.
+ let elevation=THREE.MathUtils.clamp((y+5)/24,0,1);
+ let scale=.82+Math.random()*.9+elevation*.48;
+ treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+}
+// Continuous mid-slope woodland belt. The previous random scatter left
+// large visual holes; this denser band deliberately bridges the river-edge
+// saplings and the mature ridge forest on BOTH sides of the valley.
+for(let sideIndex=0;sideIndex<2;sideIndex++){
+ const side=sideIndex===0?-1:1;
+ for(let i=0;i<3600;i++){
+  const z=-395+Math.random()*790;
+  const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+  // Overlap the inner and outer forest bands to eliminate the bare strip.
+  const distance=24+Math.random()*145;
+  const x=riverX+side*distance;
+  const y=heightAt(x,z);
+  if(y<waterLevel+1)continue;
+  if(Math.random()<.045)continue;
+  const scale=.78+Math.random()*1.12+Math.max(0,y)*.004;
+  treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+ }
+}
+const trunkMesh=new THREE.InstancedMesh(trunkGeo,trunkMat,treeData.length);const leafMeshes=leafMats.map(m=>new THREE.InstancedMesh(leafGeo,m,treeData.length));let counts=[0,0,0,0];
+treeData.forEach((t,i)=>{dummy.position.set(t.x,t.y+2.4*t.scale,t.z);dummy.rotation.set(0,t.rot,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();trunkMesh.setMatrixAt(i,dummy.matrix);dummy.position.y=t.y+8*t.scale;dummy.scale.setScalar(t.scale);dummy.updateMatrix();leafMeshes[t.color].setMatrixAt(counts[t.color]++,dummy.matrix)});
+trunkMesh.count=treeData.length;trunkMesh.castShadow=true;trunkMesh.receiveShadow=true;scene.add(trunkMesh);leafMeshes.forEach((m,i)=>{m.count=counts[i];m.castShadow=true;scene.add(m)});
+// Dense river-edge understory: shrubs, fern-like plants, young saplings and
+// fallen branches fill the open strip between the water and the forest trees.
+const shrubMats=[mat(0x344f31),mat(0x45663a),mat(0x607746),mat(0x78864a)];
+const shrubGeo=new THREE.IcosahedronGeometry(1,1);
+const shrubMeshes=shrubMats.map(m=>new THREE.InstancedMesh(shrubGeo,m,950));
+const shrubCounts=shrubMeshes.map(()=>0);
+const fernMat=mat(0x547344),fernLightMat=mat(0x829653);
+const fernGeo=new THREE.ConeGeometry(.10,1.0,5);
+const fernMeshes=[new THREE.InstancedMesh(fernGeo,fernMat,1500),new THREE.InstancedMesh(fernGeo,fernLightMat,1500)];
+const fernCounts=[0,0];
+const saplingTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.11,1,5),trunkMat,280);
+const saplingCanopy=new THREE.InstancedMesh(new THREE.ConeGeometry(1.0,2.8,6),leafMats[1],280);
+const logGeo=new THREE.CylinderGeometry(.16,.22,1,7);
+const logMesh=new THREE.InstancedMesh(logGeo,bankRockMat,95);
+const underDummy=new THREE.Object3D();
+for(let i=0;i<950;i++){
+ const z=-390+Math.random()*780;
+ const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const side=Math.random()<.5?-1:1;
+ const distance=9.5+Math.random()*19;
+ const x=cx+side*distance,y=heightAt(x,z);
+ const size=.45+Math.random()*1.05;
+ const bucket=Math.floor(Math.random()*shrubMeshes.length);
+ // Several overlapping low-poly crowns form a broad, irregular shrub.
+ underDummy.position.set(x,y+size*.55,z);
+ underDummy.rotation.set(Math.random()*.25,Math.random()*Math.PI*2,Math.random()*.25);
+ underDummy.scale.set(size*(1.1+Math.random()*.6),size*(.65+Math.random()*.35),size*(.9+Math.random()*.5));
+ underDummy.updateMatrix();
+ shrubMeshes[bucket].setMatrixAt(shrubCounts[bucket]++,underDummy.matrix);
+}
+for(let i=0;i<1500;i++){
+ const z=-390+Math.random()*780;
+ const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const side=Math.random()<.5?-1:1;
+ const distance=8.8+Math.random()*17;
+ const x=cx+side*distance,y=heightAt(x,z);
+ const h=.35+Math.random()*.85;
+ const angle=Math.random()*Math.PI*2;
+ underDummy.position.set(x+Math.cos(angle)*.12,y+h*.42,z+Math.sin(angle)*.12);
+ underDummy.rotation.set(Math.cos(angle)*.75,angle,Math.sin(angle)*.75);
+ underDummy.scale.set(.7,h,.7);underDummy.updateMatrix();
+ const b=Math.floor(Math.random()*2);
+ fernMeshes[b].setMatrixAt(fernCounts[b]++,underDummy.matrix);
+}
+for(let i=0;i<280;i++){
+ const z=-385+Math.random()*770;
+ const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const side=Math.random()<.5?-1:1;
+ const distance=17+Math.random()*24;
+ const x=cx+side*distance,y=heightAt(x,z);
+ const h=1.7+Math.random()*2.2,sc=.45+Math.random()*.5;
+ underDummy.position.set(x,y+h*.42,z);
+ underDummy.rotation.set(0,Math.random()*Math.PI*2,0);
+ underDummy.scale.set(sc,h,sc);underDummy.updateMatrix();
+ saplingTrunk.setMatrixAt(i,underDummy.matrix);
+ underDummy.position.y=y+h+1.0;underDummy.scale.set(sc*1.25,sc*1.25,sc*1.25);underDummy.updateMatrix();
+ saplingCanopy.setMatrixAt(i,underDummy.matrix);
+}
+for(let i=0;i<95;i++){
+ const z=-380+Math.random()*760;
+ const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const side=Math.random()<.5?-1:1;
+ const x=cx+side*(10+Math.random()*17),y=heightAt(x,z);
+ const len=2.0+Math.random()*4.0;
+ underDummy.position.set(x,y+.18,z);
+ underDummy.rotation.set(0,Math.random()*Math.PI*2,Math.PI/2+(Math.random()-.5)*.22);
+ underDummy.scale.set(.8,len,.8);underDummy.updateMatrix();
+ logMesh.setMatrixAt(i,underDummy.matrix);
+}
+shrubMeshes.forEach((m,i)=>{m.count=shrubCounts[i];m.castShadow=true;m.receiveShadow=true;bankDetails.add(m)});
+fernMeshes.forEach((m,i)=>{m.count=fernCounts[i];m.castShadow=true;bankDetails.add(m)});
+saplingTrunk.count=280;saplingCanopy.count=280;logMesh.count=95;
+saplingTrunk.castShadow=true;saplingCanopy.castShadow=true;logMesh.castShadow=true;
+bankDetails.add(saplingTrunk,saplingCanopy,logMesh);
+
+// Ground stones and collectible finds
+const stoneGeo=new THREE.DodecahedronGeometry(1,0),stoneMat=mat(0x777c70),quartzMat=new THREE.MeshStandardMaterial({color:0xd8d8c9,roughness:.35,metalness:.12});
+const finds=[];for(let i=0;i<48;i++){let x=(Math.random()-.5)*worldSize*.86,z=(Math.random()-.5)*worldSize*.86,y=heightAt(x,z);let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;if(Math.abs(x-riverX)<13||y<waterLevel+1)continue;let quartz=Math.random()<.27;let s=.6+Math.random()*1.2;let mesh=new THREE.Mesh(stoneGeo,quartz?quartzMat:stoneMat);mesh.position.set(x,y+s*.3,z);mesh.scale.set(s*.9,s*.55,s*.8);mesh.rotation.set(Math.random(),Math.random(),Math.random());mesh.castShadow=true;scene.add(mesh);finds.push({mesh,name:quartz?'Quartz specimen':'Weathered stone',description:quartz?'A pale quartz vein has fractured away from the surrounding rock. Its crystalline surface catches the light.':'A rounded piece of local stone, shaped by weather and time.',collected:false,kind:quartz?'Geology':'Natural specimen'})}
+// A few landmarks
+function rockCluster(x,z){let y=heightAt(x,z);for(let i=0;i<8;i++){let r=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(0x696d65));let s=2+Math.random()*5;r.position.set(x+(Math.random()-.5)*13,y+s*.35,z+(Math.random()-.5)*13);r.scale.set(s,s*.7,s*.8);r.rotation.y=Math.random()*3;r.castShadow=true;r.receiveShadow=true;scene.add(r)}}
+rockCluster(-180,110);rockCluster(230,-190);rockCluster(90,280);
+// Player capsule-like simple explorer
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.05,4,8),mat(0x6f5940));body.position.y=1.15;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat(0xb68e6b));head.position.y=2.05;player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.35),mat(0x35483b));pack.position.set(0,1.25,-.42);player.add(pack);scene.add(player);
+let px=0,pz=-30,py=heightAt(px,pz);player.position.set(px,py,pz);
+// yaw is the direction the explorer faces. Both camera modes use the same
+// mouse look convention; pitch controls the view in first and third person.
+let yaw=Math.PI, pitch=-.12, thirdPerson=true, locked=false,started=false,keys={},journal=[],nearest=null,elapsed=0;
+let cameraDistance=6.2, cameraHeight=2.25, verticalVelocity=0, grounded=true;
+const clockEl=document.getElementById('clock'),prompt=document.getElementById('prompt'),journalEl=document.getElementById('journal'),entriesEl=document.getElementById('entries'),toast=document.getElementById('toast');
+function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity=0,2300)}
+function cameraUpdate(){
+ const target=new THREE.Vector3(px,py+(thirdPerson?1.55:2.05),pz);
+ const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
+ if(thirdPerson){
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const offset=new THREE.Vector3(-forward.x*cameraDistance*cp, cameraHeight-cameraDistance*sp, -forward.z*cameraDistance*cp);
+  const desired=target.clone().add(offset);
+  // Keep the camera out of nearby terrain and avoid clipping through the ground.
+  const ground=heightAt(desired.x,desired.z)+.65;
+  if(desired.y<ground) desired.y=ground;
+  camera.position.lerp(desired,.22);
+  camera.lookAt(target);
+ }else{
+  camera.position.copy(target);
+  camera.rotation.order='YXZ';
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+ }
+ body.visible=thirdPerson; head.visible=thirdPerson; pack.visible=thirdPerson;
+}
+function updateNearest(){nearest=null;let best=4.3;for(const f of finds){if(f.collected)continue;let d=Math.hypot(f.mesh.position.x-px,f.mesh.position.z-pz);if(d<best){best=d;nearest=f}}prompt.style.display=nearest?'block':'none';if(nearest)prompt.textContent='Press E to examine · '+nearest.name}
+function examine(){if(!nearest)return;nearest.collected=true;scene.remove(nearest.mesh);journal.unshift({name:nearest.name,description:nearest.description,kind:nearest.kind});entriesEl.innerHTML=journal.map(e=>`<div class="entry"><b>${e.name}</b><small>${e.kind}</small>${e.description}</div>`).join('');document.getElementById('count').textContent=journal.length;say('Documented: '+nearest.name);nearest=null;updateNearest()}
+function drawMap(){const c=document.getElementById('map').getContext('2d');c.clearRect(0,0,142,142);c.fillStyle='#284634';c.fillRect(0,0,142,142);c.strokeStyle='#5794a2';c.lineWidth=3;c.beginPath();for(let z=-400;z<=400;z+=5){let x=Math.sin(z*.009)*48+Math.sin(z*.021)*13;let X=71+x/800*142,Y=71+z/800*142;if(z===-400)c.moveTo(X,Y);else c.lineTo(X,Y)}c.stroke();c.fillStyle='#e8e8d5';c.beginPath();c.arc(71+px/800*142,71+pz/800*142,3.5,0,Math.PI*2);c.fill();c.strokeStyle='#9eaf91';c.lineWidth=1;c.strokeRect(1,1,140,140)}
+function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:.035,clock.getDelta());if(started){elapsed+=dt;
+ if(riverSystem.material.userData.shader)riverSystem.material.userData.shader.uniforms.uRiverTime.value=elapsed;
+ for(const f of fish){
+  f.t=(f.t+f.speed*dt)%1;
+  const fp=riverSystem.curve.getPoint(f.t),ft=riverSystem.curve.getTangent(f.t);
+  const side=new THREE.Vector3(-ft.z,0,ft.x).normalize();
+  f.mesh.position.set(fp.x+side.x*f.offset,heightAt(fp.x,fp.z)+0.85+Math.sin(elapsed*2+f.phase)*.06,fp.z+side.z*f.offset);
+  f.mesh.rotation.y=Math.atan2(ft.x,ft.z)+Math.PI;
+ }
+ let minutes=(8*60+elapsed*2.3)%1440;clockEl.textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(Math.floor(minutes%60)).padStart(2,'0');
+ let moveForward=(keys.KeyW?1:0)-(keys.KeyS?1:0);
+ let moveRight=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ const moving=Math.hypot(moveForward,moveRight)>0;
+ const speed=(keys.ShiftLeft||keys.ShiftRight)?10.5:5.2;
+ const moveLen=Math.hypot(moveForward,moveRight)||1;
+ moveForward/=moveLen;moveRight/=moveLen;
+ // WASD moves relative to the camera's horizontal facing direction.
+ const fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
+ const dx=(fx*moveForward+rx*moveRight)*speed*dt;
+ const dz=(fz*moveForward+rz*moveRight)*speed*dt;
+ const nx=THREE.MathUtils.clamp(px+dx,-394,394),nz=THREE.MathUtils.clamp(pz+dz,-394,394);
+ const ny=heightAt(nx,nz);
+ if(ny>-20){px=nx;pz=nz;py=ny;player.position.set(px,py,pz)}
+ if(moving){const desiredYaw=Math.atan2(dx,-dz);const characterYaw=desiredYaw-Math.PI;const turnDelta=Math.atan2(Math.sin(characterYaw-player.rotation.y),Math.cos(characterYaw-player.rotation.y));player.rotation.y+=turnDelta*Math.min(1,dt*10)}
+ // Small jump for traversing rocks and uneven ground.
+ if(keys.Space&&grounded){verticalVelocity=7.2;grounded=false;keys.Space=false}
+ if(!grounded){verticalVelocity-=19*dt;py+=verticalVelocity*dt;if(py<=heightAt(px,pz)){py=heightAt(px,pz);verticalVelocity=0;grounded=true}player.position.y=py}
+ cameraUpdate();updateNearest();drawMap()}
+ renderer.render(scene,camera)}
+const clock=new THREE.Clock();loop();
+document.getElementById('begin').onclick=()=>{started=true;document.getElementById('start').style.display='none';say('Click and drag to look around. Your field journal is empty. Start exploring.')};
+let looking=false,lastMouseX=0,lastMouseY=0;
+renderer.domElement.addEventListener('mousedown',e=>{if(!started)return;looking=true;lastMouseX=e.clientX;lastMouseY=e.clientY;});
+addEventListener('mouseup',()=>looking=false);
+addEventListener('mousemove',e=>{
+ if(!looking||!started)return;
+ const dx=e.clientX-lastMouseX,dy=e.clientY-lastMouseY;
+ lastMouseX=e.clientX;lastMouseY=e.clientY;
+ yaw-=dx*.004;
+ pitch=THREE.MathUtils.clamp(pitch-dy*.003,-1.05,.65);
+});
+document.addEventListener('keydown',e=>{
+ if(['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
+ keys[e.code]=true;
+ if(e.code==='KeyC'&&!e.repeat){thirdPerson=!thirdPerson;camera.position.set(px,py+2,pz);say(thirdPerson?'Third-person view':'First-person view')}
+ if(e.code==='KeyE'&&!e.repeat)examine();
+ if(e.code==='KeyJ'&&!e.repeat)journalEl.style.display=journalEl.style.display==='block'?'none':'block';
+ if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock()
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{keys={}});
+renderer.domElement.addEventListener('wheel',e=>{if(!thirdPerson)return;cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.008,3.2,10);e.preventDefault()},{passive:false});
+renderer.domElement.addEventListener('click',()=>{});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
