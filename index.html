@@ -395,6 +395,20 @@ for(let gx=-395;gx<=395;gx+=5.4){
   treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
  }
 }
+// Dense starting-region woodland: explicitly cover the broad open ground
+// around the explorer instead of relying on the wider random forest bands.
+for(let gx=-220;gx<=220;gx+=4.2){
+ for(let gz=-270;gz<=235;gz+=4.2){
+  const x=gx+(Math.random()-.5)*3.8,z=gz+(Math.random()-.5)*3.8;
+  const y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+  if(Math.abs(x-riverX)<12||y<waterLevel+1)continue;
+  // Leave only a small breathing space at the player's starting position.
+  if(Math.hypot(x,z+30)<13)continue;
+  if(Math.random()<.035)continue;
+  const scale=.62+Math.random()*1.35+Math.max(0,y)*.003;
+  treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+ }
+}
 // Continuous mid-slope woodland belt. The previous random scatter left
 // large visual holes; this denser band deliberately bridges the river-edge
 // saplings and the mature ridge forest on BOTH sides of the valley.
