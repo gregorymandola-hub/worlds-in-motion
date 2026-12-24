@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.09</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.10</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -597,13 +597,13 @@ const understoryStatus=document.createElement('div');
 understoryStatus.style.cssText='position:fixed;left:50%;top:72px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914dd;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none;max-width:90vw;text-align:center';
 understoryStatus.textContent='Loading forest-floor models…';document.body.appendChild(understoryStatus);
 const understoryAssets=[
- {name:'bracken fern',url:'https://tevy.dev/models/bracken-fern/v1/lod1.glb',count:145,min:0.72,max:1.15,zone:'forest'},
- {name:'male fern',url:'https://tevy.dev/models/male-fern/v1/lod1.glb',count:115,min:0.78,max:1.18,zone:'forest'},
- {name:'fallen spruce log',url:'https://tevy.dev/models/fallen-log/v1/lod1.glb',count:42,min:0.75,max:1.35,zone:'forest'},
- {name:'dead branches',url:'https://tevy.dev/models/dead-branches/v2/lod1.glb',count:95,min:0.8,max:1.25,zone:'forest'},
- {name:'moss tufts',url:'https://tevy.dev/models/moss-tufts/v1/lod1.glb',count:210,min:0.8,max:1.35,zone:'moss'},
- {name:'hazel shrub',url:'https://tevy.dev/models/hazel-shrub/v1/lod2.glb',count:42,min:0.42,max:0.7,zone:'forest'},
- {name:'meadow grass patch',url:'https://tevy.dev/models/meadow-grass-patch/v1/lod1.glb',count:105,min:0.7,max:1.0,zone:'forest'}
+ {name:'bracken fern',url:'https://tevy.dev/models/bracken-fern/v1/lod1.glb',count:420,min:0.82,max:1.2,zone:'forest'},
+ {name:'male fern',url:'https://tevy.dev/models/male-fern/v1/lod1.glb',count:360,min:0.82,max:1.2,zone:'forest'},
+ {name:'fallen spruce log',url:'https://tevy.dev/models/fallen-log/v1/lod1.glb',count:90,min:0.78,max:1.25,zone:'forest'},
+ {name:'dead branches',url:'https://tevy.dev/models/dead-branches/v2/lod1.glb',count:220,min:0.85,max:1.3,zone:'forest'},
+ {name:'moss tufts',url:'https://tevy.dev/models/moss-tufts/v1/lod1.glb',count:480,min:0.9,max:1.45,zone:'moss'},
+ {name:'hazel shrub',url:'https://tevy.dev/models/hazel-shrub/v1/lod2.glb',count:110,min:0.45,max:0.72,zone:'forest'},
+ {name:'meadow grass patch',url:'https://tevy.dev/models/meadow-grass-patch/v1/lod1.glb',count:260,min:0.78,max:1.1,zone:'forest'}
 ];
 const loadUnderstoryAsset=asset=>new Promise(resolve=>{
  understoryLoader.load(asset.url,gltf=>resolve({asset,scene:gltf.scene,error:null}),undefined,error=>{
@@ -624,9 +624,13 @@ Promise.all(understoryAssets.map(loadUnderstoryAsset)).then(results=>{
    let x,z,riverDist,y,tries=0;
    do{
     // Cluster placements around a few loose centres instead of an even grid.
-    const clusterX=(understoryRand()*6-3),clusterZ=(understoryRand()*6-3);
-    const cx=(understoryRand()-.5)*730,cz=(understoryRand()-.5)*730;
-    x=cx+clusterX*4.2;z=cz+clusterZ*4.2;
+    const nearStart=understoryRand()<.68;
+    const angle=understoryRand()*Math.PI*2;
+    const radius=nearStart?Math.sqrt(understoryRand())*145:Math.sqrt(understoryRand())*365;
+    const clusterX=(understoryRand()*2-1),clusterZ=(understoryRand()*2-1);
+    const cx=nearStart?Math.cos(angle)*radius:(understoryRand()-.5)*730;
+    const cz=nearStart?-30+Math.sin(angle)*radius:(understoryRand()-.5)*730;
+    x=cx+clusterX*5.5;z=cz+clusterZ*5.5;
     const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
     riverDist=Math.abs(x-riverX);y=heightAt(x,z);tries++;
    }while(tries<12&&((asset.zone==='moss'?riverDist>25:riverDist<13)||y<waterLevel+1));
@@ -646,7 +650,7 @@ Promise.all(understoryAssets.map(loadUnderstoryAsset)).then(results=>{
  const loaded=results.filter(r=>r.scene).length;
  understoryStatus.textContent=loaded+'/'+understoryAssets.length+' forest-floor models loaded · '+placed+' placed'+(failed.length?' · failed: '+failed.map(r=>r.asset.name).join(', '):'');
  console.info('Imported forest-floor models:',{loaded,placed,failed:failed.map(r=>r.asset.name)});
- window.setTimeout(()=>understoryStatus.remove(),10000);
+ understoryStatus.style.top='72px';understoryStatus.style.opacity='.82';
 }).catch(error=>{console.error('Forest-floor model setup failed',error);understoryStatus.textContent='Forest-floor model loading failed';});
 function understoryRand(){return Math.random();}
 // Ground stones and collectible finds
