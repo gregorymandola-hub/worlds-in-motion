@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.01</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.02</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -834,9 +834,9 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:
  const moveLen=Math.hypot(moveForward,moveRight)||1;
  moveForward/=moveLen;moveRight/=moveLen;
  // WASD moves relative to the camera's horizontal facing direction.
- // Match movement to the camera's actual local forward (-Z) and right (+X)
- // axes. This keeps W moving exactly where first-person view is pointing.
- const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+ // W follows the camera's horizontal look direction; D follows its right axis.
+ // Player and camera positions move together, so strafing carries both right.
+ const fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
  const dx=(fx*moveForward+rx*moveRight)*speed*dt;
  const dz=(fz*moveForward+rz*moveRight)*speed*dt;
  const nx=THREE.MathUtils.clamp(px+dx,-394,394),nz=THREE.MathUtils.clamp(pz+dz,-394,394);
