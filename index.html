@@ -85,6 +85,27 @@ const groundMat=mat(0x56744a), waterMat=new THREE.MeshStandardMaterial({color:0x
 const worldSize=800, seg=320, heights=new Float32Array((seg+1)*(seg+1));
 function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
 function smoothNoise(x,z,scale){let ix=Math.floor(x/scale),iz=Math.floor(z/scale),fx=(x/scale)-ix,fz=(z/scale)-iz;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),fx),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),fx),fz)}
+function makeGroundTexture(){
+ const size=1024,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size),data=img.data;
+ for(let py=0;py<size;py++)for(let px=0;px<size;px++){
+  const x=px/size*34,z=py/size*34;
+  const broad=smoothNoise(x+18,z-7,7),mid=smoothNoise(x-3,z+11,2.1),small=smoothNoise(x+31,z-19,.42);
+  const grain=hash(px+971,py-417);
+  const dirt=THREE.MathUtils.clamp((broad*.48+mid*.38+small*.14-.63)*4.2,0,1);
+  const shade=(broad-.5)*19+(mid-.5)*17+(small-.5)*13+(grain-.5)*22;
+  const i=(py*size+px)*4;
+  data[i]=Math.max(0,Math.min(255,104+shade-dirt*27));
+  data[i+1]=Math.max(0,Math.min(255,119+shade*.92-dirt*31));
+  data[i+2]=Math.max(0,Math.min(255,78+shade*.68-dirt*24));
+  data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;return tex;
+}
+const groundTexture=makeGroundTexture();
+groundMat.map=groundTexture;groundMat.bumpMap=groundTexture;groundMat.bumpScale=.075;groundMat.needsUpdate=true;
+
 function heightAt(x,z){
  // Keep the wider landscape rolling, but soften large terrain features as
  // they approach the river so the banks form a broad, walkable valley.
