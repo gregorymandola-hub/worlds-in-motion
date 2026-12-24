@@ -579,7 +579,7 @@ const pack=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.35),mat(0x35483b));pack.
 player.add(placeholder);
 let characterRoot=null,characterMixer=null,characterActions={},activeCharacterAction=null;
 const characterLoader=new GLTFLoader();
-characterLoader.load('./assets/man-base-character-rigged.glb',gltf=>{
+characterLoader.load('./man-base-character-rigged.glb',gltf=>{
  characterRoot=gltf.scene;
  characterRoot.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(characterRoot),size=bounds.getSize(new THREE.Vector3());
