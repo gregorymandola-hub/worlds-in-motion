@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.38</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -77,6 +77,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
+import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
 
 const container=document.getElementById('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x69777a); scene.fog=new THREE.FogExp2(0x77817f,0.00235);
@@ -210,19 +211,21 @@ function makeRiver(){
  g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
  g.setIndex(inds);g.computeVertexNormals();
- const riverMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.24,metalness:.035,transparent:true,opacity:.94,side:THREE.DoubleSide});
- riverMaterial.onBeforeCompile=(shader)=>{
-  shader.uniforms.uRiverTime={value:0};
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uRiverTime;\nvarying vec2 vRiverUv;');
-  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRiverUv=uv;\nfloat broadWave=sin(position.z*.19+uRiverTime*1.15+position.x*.08);\nfloat crossWave=sin(position.z*.43-uRiverTime*1.7+position.x*.22);\ntransformed.y += broadWave*.035+crossWave*.012;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRiverTime;\nvarying vec2 vRiverUv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat edge=abs(vRiverUv.x-.5)*2.0;\nfloat shallow=smoothstep(.48,.94,edge);\nfloat flowA=sin(vRiverUv.y*185.0-uRiverTime*3.4+sin(vRiverUv.x*18.0)*1.8);\nfloat flowB=sin(vRiverUv.y*82.0-uRiverTime*2.1+vRiverUv.x*11.0);\nfloat ripple=sin(vRiverUv.y*310.0-uRiverTime*4.2+sin(vRiverUv.x*24.0)*2.0);\nfloat streaks=smoothstep(.72,.98,flowA*.5+.5)*.16+smoothstep(.82,.99,flowB*.5+.5)*.08;\nvec3 deepWater=vec3(.035,.16,.19);\nvec3 midWater=vec3(.075,.29,.31);\nvec3 shallowWater=vec3(.24,.36,.31);\nvec3 waterTint=mix(deepWater,midWater,smoothstep(.08,.72,edge));\nwaterTint=mix(waterTint,shallowWater,shallow*.78);\nfloat glint=max(0.0,ripple)*.075+streaks;\ndiffuseColor.rgb=waterTint+vec3(.48,.57,.51)*glint;');
-  riverMaterial.userData.shader=shader;
- };
- const riverMesh=new THREE.Mesh(g,riverMaterial);
- riverMesh.renderOrder=2;
- scene.add(riverMesh);
- return {mesh:riverMesh,curve:curve,material:riverMaterial};
+ const waterNormals=new THREE.TextureLoader().load('https://threejs.org/examples/textures/waternormals.jpg',tex=>{
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ });
+ const riverWater=new Water(g,{
+  textureWidth:512,textureHeight:512,waterNormals,
+  sunDirection:new THREE.Vector3(.25,.82,.35).normalize(),
+  sunColor:0x9eaa9b,waterColor:0x263b39,
+  distortionScale:2.6,size:1,alpha:1,
+  fog:true,clipBias:.0001
+ });
+ riverWater.name='Reflective flowing river water';
+ riverWater.renderOrder=2;
+ scene.add(riverWater);
+ return {mesh:riverWater,curve:curve,material:riverWater.material};
+}
 }
 const riverSystem=makeRiver();
 // Riverbank detail: rounded stones, reeds and taller grasses are placed on
@@ -626,7 +629,7 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:
  const movingNow=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
  const nextAction=movingNow?(keys.ShiftLeft||keys.ShiftRight?(characterActions.run||characterActions.walk):(characterActions.walk||characterActions.run)):(characterActions.idle||null);
  if(nextAction!==activeCharacterAction){if(nextAction)nextAction.reset().fadeIn(.2).play();if(activeCharacterAction)activeCharacterAction.fadeOut(.2);activeCharacterAction=nextAction;}
- if(riverSystem.material.userData.shader)riverSystem.material.userData.shader.uniforms.uRiverTime.value=elapsed;
+ if(riverSystem.material.uniforms?.time)riverSystem.material.uniforms.time.value=elapsed;
  for(const f of fish){
   f.t=(f.t+f.speed*dt)%1;
   const fp=riverSystem.curve.getPoint(f.t),ft=riverSystem.curve.getTangent(f.t);
