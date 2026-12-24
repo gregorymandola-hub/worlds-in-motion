@@ -414,20 +414,19 @@ for(let z=-392;z<=392;z+=6.2){
   }
  }
 }
-// Valley-side forest infill: the screenshot shows a broad bare slope
-// between the existing ridge forest and the narrow river-edge vegetation.
-// Fill that middle distance deliberately, not by adding more trees to the ridge.
-for(let z=-390;z<=390;z+=7.2){
+// Outer valley slope forest: fill the broad grass apron between the
+// river-side trees and the distant ridge woodland seen from the starting area.
+for(let z=-390;z<=390;z+=8.0){
  const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
  for(const side of [-1,1]){
-  for(let row=0;row<17;row++){
-   const distance=38+row*7.4+(Math.random()-.5)*3.8;
-   const zz=z+(Math.random()-.5)*3.5;
-   const x=riverX+side*distance+(Math.random()-.5)*3.0;
+  for(let row=0;row<23;row++){
+   const distance=145+row*7.0+(Math.random()-.5)*4.0;
+   const zz=z+(Math.random()-.5)*4.2;
+   const x=riverX+side*distance+(Math.random()-.5)*3.4;
    const y=heightAt(x,zz);
    if(y<waterLevel+.15)continue;
-   if(Math.random()<.12)continue;
-   const scale=.68+Math.random()*1.22+Math.max(0,y)*.003;
+   if(Math.random()<.09)continue;
+   const scale=.72+Math.random()*1.25+Math.max(0,y)*.003;
    treeData.push({x,z:zz,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
   }
  }
