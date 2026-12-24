@@ -286,7 +286,7 @@ Promise.all(riverRockAssets.map(loadRockAsset)).then(results=>{
  const failed=results.filter(result=>!result.scene);
  rockStatus.textContent=loaded+' of '+riverRockAssets.length+' rock types loaded';
  if(failed.length)rockStatus.textContent+=' · failed: '+failed.map(result=>result.name).join(', ');
- models=results.map(result=>result.scene);
+ const models=results.map(result=>result.scene);
  models.forEach((template,assetIndex)=>{
   if(!template)return;
   const asset=riverRockAssets[assetIndex];
