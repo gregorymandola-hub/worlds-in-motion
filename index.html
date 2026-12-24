@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.06</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.07</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -249,10 +249,10 @@ const rockStatus=document.createElement('div');
 rockStatus.style.cssText='position:fixed;left:50%;top:46px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914dd;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none;max-width:90vw;text-align:center';
 rockStatus.textContent='Loading river stones…';document.body.appendChild(rockStatus);
 const riverRockAssets=[
- {name:'mossy granite',url:'https://tevy.dev/models/mossy-rocks/v1/lod2.glb',count:34,min:0.8,max:1.65,zone:'moss'},
- {name:'river granite',url:'https://tevy.dev/models/granite-river-boulder/v1/lod2.glb',count:24,min:0.85,max:1.8,zone:'river'},
- {name:'granite boulder',url:'https://tevy.dev/models/granite-boulder/v1/lod2.glb',count:24,min:1.1,max:2.5,zone:'forest'},
- {name:'limestone boulder',url:'https://tevy.dev/models/limestone-boulder-flat/v1/lod2.glb',count:14,min:1.2,max:2.8,zone:'forest'}
+ {name:'mossy granite',url:'https://tevy.dev/models/mossy-rocks/v1/lod2.glb',count:72,min:0.8,max:1.85,zone:'moss'},
+ {name:'river granite',url:'https://tevy.dev/models/granite-river-boulder/v1/lod2.glb',count:68,min:0.85,max:2.0,zone:'river'},
+ {name:'granite boulder',url:'https://tevy.dev/models/granite-boulder/v1/lod2.glb',count:42,min:1.1,max:2.65,zone:'forest'},
+ {name:'limestone boulder',url:'https://tevy.dev/models/limestone-boulder-flat/v1/lod2.glb',count:28,min:1.2,max:2.9,zone:'forest'}
 ];
 let rockModelSeed=0x4b1d2f;
 const rockRand=()=>{rockModelSeed=(rockModelSeed*1664525+1013904223)>>>0;return rockModelSeed/4294967296;};
@@ -397,20 +397,7 @@ stemMesh.count=stemN;leafMeshA.count=leafNA;leafMeshB.count=leafNB;
 headMesh.count=headN;tipMesh.count=tipN;grassMeshA.count=grassNA;grassMeshB.count=grassNB;
 for(const mesh of [stemMesh,leafMeshA,leafMeshB,headMesh,tipMesh,grassMeshA,grassMeshB])mesh.castShadow=true;
 bankDetails.add(stemMesh,leafMeshA,leafMeshB,headMesh,tipMesh,grassMeshA,grassMeshB);
-for(let i=0;i<300;i++){
- const z=-385+Math.random()*770;
- const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const sideSign=Math.random()<.5?-1:1;
- const x=centerX+sideSign*(3.6+Math.random()*3.5);
- const y=heightAt(x,z);
- if(Math.abs(x-centerX)<8.5)continue;
- const size=.35+Math.random()*1.15;
- const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),Math.random()<.45?darkRockMat:bankRockMat);
- rock.position.set(x,y+size*.28,z);
- rock.scale.set(size*1.25,size*.55,size*.9);
- rock.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);
- rock.castShadow=true;rock.receiveShadow=true;bankDetails.add(rock);
-}
+// Procedural low-poly bank rocks removed; imported rock models provide the visible boulders.
 // Riverbed gravel and sandy deposits. These sit on the carved terrain under
 // the transparent water surface, so the river has a visible natural bottom.
 const gravelMats=[
@@ -459,26 +446,7 @@ for(let i=0;i<260;i++){
 }
 sandMeshes.forEach((m,i)=>{m.count=sandCounts[i];m.receiveShadow=true;bankDetails.add(m)});
 
-// A few larger, smooth river stones break up the gravel bed and exposed banks.
-const riverStoneMats=[mat(0x77796f),mat(0x989184),mat(0x686e69)];
-const riverStoneGeo=new THREE.DodecahedronGeometry(1,2);
-const riverStoneMeshes=riverStoneMats.map(m=>new THREE.InstancedMesh(riverStoneGeo,m,120));
-const riverStoneCounts=riverStoneMeshes.map(()=>0);
-for(let i=0;i<120;i++){
- const z=-385+Math.random()*770;
- const centerX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const inWater=Math.random()<.62;
- const x=centerX+(inWater?(Math.random()-.5)*10:((Math.random()<.5?-1:1)*(8+Math.random()*5)));
- const y=heightAt(x,z);
- const size=.35+Math.random()*.85;
- const bucket=Math.floor(Math.random()*riverStoneMeshes.length);
- gravelDummy.position.set(x,y+size*.22,z);
- gravelDummy.rotation.set(Math.random()*.25,Math.random()*Math.PI*2,Math.random()*.2);
- gravelDummy.scale.set(size*1.25,size*.62,size);
- gravelDummy.updateMatrix();
- riverStoneMeshes[bucket].setMatrixAt(riverStoneCounts[bucket]++,gravelDummy.matrix);
-}
-riverStoneMeshes.forEach((m,i)=>{m.count=riverStoneCounts[i];m.castShadow=true;m.receiveShadow=true;bankDetails.add(m)});
+// Procedural low-poly river boulders removed; imported water-worn models now fill this role.
 
 // Small fish schools swim along the river centerline. Their positions and
 // headings follow the curved channel; the fish remain just below the surface.
