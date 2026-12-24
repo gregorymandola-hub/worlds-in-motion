@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.27</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.28</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -439,23 +439,38 @@ Promise.all(forestLoadJobs).then(models=>{
  const fallbackTemplates=Array.from({length:4},fallbackTree);
  const templates=forestTemplates.length?forestTemplates:fallbackTemplates;
  let placed=0;
- for(let z=-390;z<=390;z+=7.8){
-  for(let x=-390;x<=390;x+=7.8){
-   const local=Math.hypot(x,z)<175,step=local?6.2:7.8;
-   if(Math.random()>(local?.98:.94))continue;
-   const jx=x+(Math.random()-.5)*step*.9,jz=z+(Math.random()-.5)*step*.9;
-   const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
-   const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
-   if(riverDist<38||y<waterLevel+.25)continue;
-   const template=templates[Math.floor(Math.random()*templates.length)];
-   const tree=template.clone(true);
-   const slopeScale=THREE.MathUtils.clamp(.88+(y+5)*.009,.72,1.18);
-   const scale=(.72+Math.random()*.5)*slopeScale*(riverDist<72?.78:1);
-   tree.position.set(jx,y,jz);tree.rotation.y=Math.random()*Math.PI*2;tree.scale.setScalar(scale);
-   const near=Math.hypot(jx,jz)<180;
-   tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
-   scene.add(tree);placed++;
-  }
+ // Stable, irregular forest distribution. Broad density waves create stands,
+ // gaps and overlapping canopy pockets instead of a visible planting grid.
+ let forestSeed=0x51f15e;
+ const forestRand=()=>{forestSeed=(forestSeed*1664525+1013904223)>>>0;return forestSeed/4294967296;};
+ const forestField=(x,z)=>{
+  const broad=(Math.sin(x*.010+Math.sin(z*.006)*2.1)+Math.cos(z*.012-x*.004)+Math.sin((x+z)*.0065)) / 6 + .5;
+  const fine=(Math.sin(x*.041+z*.018)+Math.cos(z*.037-x*.022))*.25+.5;
+  return THREE.MathUtils.clamp(broad*.72+fine*.28,0,1);
+ };
+ // Sample the whole land area randomly; the field controls natural stands and
+ // clearings. River banks stay open and the channel itself is never touched.
+ for(let i=0;i<19000;i++){
+  const jx=-390+forestRand()*780,jz=-390+forestRand()*780;
+  const density=forestField(jx,jz);
+  if(forestRand()>(.16+density*.72))continue;
+  const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
+  const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
+  if(riverDist<38||y<waterLevel+.25)continue;
+  // A few naturally irregular openings, rather than a uniform empty ring.
+  const clearingA=Math.hypot(jx-118,jz+92);
+  const clearingB=Math.hypot(jx+205,jz-174);
+  if((clearingA<18&&forestRand()<.88)||(clearingB<12&&forestRand()<.8))continue;
+  const template=templates[Math.floor(forestRand()*templates.length)];
+  const tree=template.clone(true);
+  const slopeScale=THREE.MathUtils.clamp(.88+(y+5)*.009,.72,1.18);
+  const sizeVariation=.66+Math.pow(forestRand(),.72)*.92;
+  const riverScale=THREE.MathUtils.clamp((riverDist-38)/34,.58,1);
+  const scale=sizeVariation*slopeScale*riverScale;
+  tree.position.set(jx,y,jz);tree.rotation.y=forestRand()*Math.PI*2;tree.scale.setScalar(scale);
+  const near=Math.hypot(jx,jz)<180;
+  tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
+  scene.add(tree);placed++;
  }
  forestStatus.textContent=(forestTemplates.length?'Loaded '+forestTemplates.length+' woodland models':'Using detailed procedural woodland')+' · '+placed+' trees';
  window.setTimeout(()=>forestStatus.remove(),5200);
