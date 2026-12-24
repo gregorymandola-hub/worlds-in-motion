@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.07</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.08</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -526,7 +526,7 @@ Promise.all(forestLoadJobs).then(models=>{
   return Math.max(2.2,Math.hypot(size.x,size.z)*.5);
  });
  const acceptedTrees=[];
- const spacingCell=10,spacingGrid=new Map();
+ const spacingCell=8,spacingGrid=new Map();
  const cellKey=(x,z)=>Math.floor(x/spacingCell)+','+Math.floor(z/spacingCell);
  const canPlaceTree=(x,z,radius)=>{
   const gx=Math.floor(x/spacingCell),gz=Math.floor(z/spacingCell),reach=Math.ceil((radius+10)/spacingCell);
@@ -536,7 +536,7 @@ Promise.all(forestLoadJobs).then(models=>{
   }
   return true;
  };
- for(let i=0;i<46000;i++){
+ for(let i=0;i<76000;i++){
   const jx=-390+forestRand()*780,jz=-390+forestRand()*780;
   const density=forestField(jx,jz);
   const riverWetness=1-THREE.MathUtils.smoothstep(Math.abs(jx-(Math.sin(jz*.009)*48+Math.sin(jz*.021)*13)),16,115);
@@ -586,6 +586,75 @@ Promise.all(forestLoadJobs).then(models=>{
 }).catch(error=>{console.error('Woodland setup failed',error);forestStatus.textContent='Woodland setup failed';});
 // The imported woodland models are the only trees and shrubs in the forest.
 // Procedural low-poly shrub, fern and cone-sapling placeholders are intentionally removed.
+
+// Dense forest understory: fern colonies, bramble shrubs, fallen limbs and
+// leaf-litter clusters break up exposed grass without creating a manicured look.
+const understory=new THREE.Group();scene.add(understory);
+const fernLeafGeo=new THREE.BufferGeometry();
+{
+ const v=[0,0,0, -.12,.42,0, -.075,.82,0, 0,1.08,0, .075,.82,0, .12,.42,0];
+ const idx=[0,1,2,0,2,3,0,3,4,0,4,5];
+ fernLeafGeo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ fernLeafGeo.setIndex(idx);fernLeafGeo.computeVertexNormals();
+}
+const fernMats=[mat(0x344d2d),mat(0x49643a),mat(0x607448)];
+const fernMeshes=fernMats.map(m=>new THREE.InstancedMesh(fernLeafGeo,m,4200));
+const fernCounts=fernMeshes.map(()=>0);
+const shrubGeo=new THREE.SphereGeometry(1,9,7);
+const shrubMats=[mat(0x293f29),mat(0x3b5130),mat(0x4c6038)];
+const shrubMeshes=shrubMats.map(m=>new THREE.InstancedMesh(shrubGeo,m,2400));
+const shrubCounts=shrubMeshes.map(()=>0);
+const logMat=mat(0x40372b),logEndMat=mat(0x655541);
+const logGeo=new THREE.CylinderGeometry(.16,.23,1,9,1);
+const logMeshes=[new THREE.InstancedMesh(logGeo,logMat,180),new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.23,1,9,1),logEndMat,180)];
+const logCounts=[0,0];
+const underDummy=new THREE.Object3D();
+const underRand=()=>Math.random();
+for(let i=0;i<2100;i++){
+ const x=(underRand()-.5)*760,z=(underRand()-.5)*760;
+ const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const riverDist=Math.abs(x-riverX),y=heightAt(x,z);
+ if(riverDist<13||y<waterLevel+1)continue;
+ const clump=1+Math.floor(underRand()*2);
+ for(let f=0;f<clump;f++){
+  const a=underRand()*Math.PI*2,scale=.48+underRand()*.8;
+  const bucket=Math.floor(underRand()*fernMeshes.length);
+  underDummy.position.set(x+Math.cos(a)*.35,y+.025,z+Math.sin(a)*.35);
+  underDummy.rotation.set((underRand()-.5)*.18,a,0);
+  underDummy.scale.set(scale,scale,scale);underDummy.updateMatrix();
+  if(fernCounts[bucket]<4200)fernMeshes[bucket].setMatrixAt(fernCounts[bucket]++,underDummy.matrix);
+ }
+}
+for(let i=0;i<1050;i++){
+ const x=(underRand()-.5)*760,z=(underRand()-.5)*760;
+ const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ const riverDist=Math.abs(x-riverX),y=heightAt(x,z);
+ if(riverDist<15||y<waterLevel+1)continue;
+ const bucket=Math.floor(underRand()*shrubMeshes.length);
+ const size=1.0+underRand()*2.0;
+ underDummy.position.set(x,y+size*.36,z);
+ underDummy.rotation.set(0,underRand()*Math.PI*2,0);
+ underDummy.scale.set(size*(1.0+underRand()*.65),size*.65,size*(.8+underRand()*.55));
+ underDummy.updateMatrix();
+ if(shrubCounts[bucket]<2400)shrubMeshes[bucket].setMatrixAt(shrubCounts[bucket]++,underDummy.matrix);
+}
+for(let i=0;i<150;i++){
+ const x=(underRand()-.5)*740,z=(underRand()-.5)*740;
+ const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ if(Math.abs(x-riverX)<18)continue;
+ const y=heightAt(x,z),length=2.5+underRand()*5.5;
+ const angle=underRand()*Math.PI;
+ underDummy.position.set(x,y+.18,z);
+ underDummy.rotation.set((underRand()-.5)*.14,angle,Math.PI/2+(underRand()-.5)*.18);
+ underDummy.scale.set(.18+underRand()*.22,length,.18+underRand()*.22);
+ underDummy.updateMatrix();
+ const bucket=Math.floor(underRand()*logMeshes.length);
+ logMeshes[bucket].setMatrixAt(logCounts[bucket]++,underDummy.matrix);
+}
+fernMeshes.forEach((m,i)=>{m.count=fernCounts[i];m.castShadow=true;m.receiveShadow=true;});
+shrubMeshes.forEach((m,i)=>{m.count=shrubCounts[i];m.castShadow=true;m.receiveShadow=true;});
+logMeshes.forEach((m,i)=>{m.count=logCounts[i];m.castShadow=true;m.receiveShadow=true;});
+understory.add(...fernMeshes,...shrubMeshes,...logMeshes);
 
 // Ground stones and collectible finds
 const stoneGeo=new THREE.DodecahedronGeometry(1,0),stoneMat=mat(0x777c70),quartzMat=new THREE.MeshStandardMaterial({color:0xd8d8c9,roughness:.35,metalness:.12});
