@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.32</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.33</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -81,9 +81,9 @@ import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
 const container=document.getElementById('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x69777a); scene.fog=new THREE.FogExp2(0x77817f,0.00235);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,2200);
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; container.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; container.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce9e5,0x53634b,.92));
-const sun=new THREE.DirectionalLight(0xffedcf,1.75); sun.position.set(-180,260,120); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-240;sun.shadow.camera.right=240;sun.shadow.camera.top=240;sun.shadow.camera.bottom=-240;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedcf,1.75); sun.position.set(-180,260,120); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-240;sun.shadow.camera.right=240;sun.shadow.camera.top=240;sun.shadow.camera.bottom=-240;scene.add(sun);
 // Overcast sky: each cloud is a connected mass of overlapping soft lobes,
 // not isolated floating ellipsoids.
 const cloudMat=new THREE.MeshStandardMaterial({color:0x596368,roughness:1});
@@ -429,52 +429,65 @@ Promise.all(forestLoadJobs).then(models=>{
   return;
  }
  const templates=forestTemplates;
- let placed=0;
- // Stable, irregular forest distribution. Broad density waves create stands,
- // gaps and overlapping canopy pockets instead of a visible planting grid.
+ // Build one GPU-instanced batch per species mesh. Thousands of trees now
+ // share a small number of draw calls instead of being separate scene objects.
+ const speciesParts=templates.map(template=>{
+  template.updateMatrixWorld(true);
+  const inverseRoot=template.matrixWorld.clone().invert();
+  const parts=[];
+  template.traverse(o=>{
+   if(!o.isMesh)return;
+   const local=o.matrixWorld.clone().premultiply(inverseRoot);
+   parts.push({geometry:o.geometry,material:o.material,local});
+  });
+  return parts;
+ });
  let forestSeed=0x51f15e;
  const forestRand=()=>{forestSeed=(forestSeed*1664525+1013904223)>>>0;return forestSeed/4294967296;};
  const forestField=(x,z)=>{
-  const broad=(Math.sin(x*.010+Math.sin(z*.006)*2.1)+Math.cos(z*.012-x*.004)+Math.sin((x+z)*.0065)) / 6 + .5;
+  const broad=(Math.sin(x*.010+Math.sin(z*.006)*2.1)+Math.cos(z*.012-x*.004)+Math.sin((x+z)*.0065))/6+.5;
   const fine=(Math.sin(x*.041+z*.018)+Math.cos(z*.037-x*.022))*.25+.5;
   return THREE.MathUtils.clamp(broad*.72+fine*.28,0,1);
  };
- // Sample the whole land area randomly; the field controls natural stands and
- // clearings. River banks stay open and the channel itself is never touched.
+ const placements=templates.map(()=>[]);
  for(let i=0;i<19000;i++){
   const jx=-390+forestRand()*780,jz=-390+forestRand()*780;
   const density=forestField(jx,jz);
   if(forestRand()>(.16+density*.72))continue;
   const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
   const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
-  if(riverDist<25)continue; // Exclude the actual river channel, not low-lying land.
-  // A few naturally irregular openings, rather than a uniform empty ring.
-  const clearingA=Math.hypot(jx-118,jz+92);
-  const clearingB=Math.hypot(jx+205,jz-174);
+  if(riverDist<25)continue;
+  const clearingA=Math.hypot(jx-118,jz+92),clearingB=Math.hypot(jx+205,jz-174);
   if((clearingA<18&&forestRand()<.88)||(clearingB<12&&forestRand()<.8))continue;
-  const near=Math.hypot(jx,jz)<180;
-  // Weighted species mix keeps the beech dominant while distributing
-  // conifers, multi-stem trees, wetland trees and occasional dead snags.
-  let speciesRoll=forestRand()*forestSpeciesWeights.reduce((a,b)=>a+b,0);
-  let speciesIndex=0;
-  for(;speciesIndex<forestSpeciesWeights.length-1;speciesIndex++){
-   speciesRoll-=forestSpeciesWeights[speciesIndex];
-   if(speciesRoll<0)break;
-  }
-  const template=templates[speciesIndex]||templates[0];
-  const tree=template.clone(true);
-  // Height gradient: young, shorter trees around the starting rover,
-  // transitioning smoothly to mature full-height trees farther into the wilds.
+  let speciesRoll=forestRand()*forestSpeciesWeights.reduce((a,b)=>a+b,0),speciesIndex=0;
+  for(;speciesIndex<forestSpeciesWeights.length-1;speciesIndex++){speciesRoll-=forestSpeciesWeights[speciesIndex];if(speciesRoll<0)break;}
   const distanceFromRover=Math.hypot(jx,jz+30);
   const distanceGrowth=THREE.MathUtils.lerp(.48,1.38,THREE.MathUtils.smoothstep(distanceFromRover,35,310));
   const sizeVariation=.88+Math.pow(forestRand(),.9)*.24;
   const riverScale=THREE.MathUtils.clamp((riverDist-25)/28,.72,1);
   const scale=distanceGrowth*sizeVariation*riverScale;
-  tree.position.set(jx,y,jz);tree.rotation.y=forestRand()*Math.PI*2;tree.scale.setScalar(scale);
-  tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
-  scene.add(tree);placed++;
+  placements[speciesIndex].push({x:jx,y,z:jz,scale,rotation:forestRand()*Math.PI*2});
  }
- forestStatus.textContent='Loaded '+forestTemplates.length+'/7 woodland species · '+placed+' trees';
+ const dummy=new THREE.Object3D(),treeMatrix=new THREE.Matrix4(),instanceMatrix=new THREE.Matrix4();
+ let placed=0,batches=0;
+ templates.forEach((template,speciesIndex)=>{
+  const trees=placements[speciesIndex];placed+=trees.length;
+  for(const part of speciesParts[speciesIndex]){
+   const batch=new THREE.InstancedMesh(part.geometry,part.material,Math.max(1,trees.length));
+   batch.name='Instanced woodland species '+speciesIndex;
+   batch.castShadow=false;batch.receiveShadow=false;
+   for(let i=0;i<trees.length;i++){
+    const t=trees[i];
+    dummy.position.set(t.x,t.y,t.z);dummy.rotation.set(0,t.rotation,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();
+    treeMatrix.copy(dummy.matrix);
+    instanceMatrix.multiplyMatrices(treeMatrix,part.local);
+    batch.setMatrixAt(i,instanceMatrix);
+   }
+   batch.count=trees.length;batch.instanceMatrix.needsUpdate=true;
+   batch.computeBoundingSphere();scene.add(batch);batches++;
+  }
+ });
+ forestStatus.textContent='Loaded '+forestTemplates.length+'/7 woodland species · '+placed+' trees · '+batches+' render batches';
  window.setTimeout(()=>forestStatus.remove(),5200);
 }).catch(error=>{console.error('Woodland setup failed',error);forestStatus.textContent='Woodland setup failed';});
 // The imported woodland models are the only trees and shrubs in the forest.
