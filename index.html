@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.02</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.03</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -771,6 +771,7 @@ let px=spawnPoint.x,pz=spawnPoint.z,py=heightAt(px,pz);player.position.set(px,py
 // yaw is the direction the explorer faces. Both camera modes use the same
 // mouse look convention; pitch controls the view in first and third person.
 let yaw=Math.PI, pitch=-.12, thirdPerson=true, locked=false,started=false,keys={},journal=[],nearest=null,elapsed=0;
+let movementBaseYaw=null;
 let cameraDistance=6.2, cameraHeight=2.25, verticalVelocity=0, grounded=true;
 const clockEl=document.getElementById('clock'),prompt=document.getElementById('prompt'),journalEl=document.getElementById('journal'),entriesEl=document.getElementById('entries'),toast=document.getElementById('toast');
 function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity=0,2300)}
@@ -833,12 +834,21 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:
  const speed=(keys.ShiftLeft||keys.ShiftRight)?10.5:5.2;
  const moveLen=Math.hypot(moveForward,moveRight)||1;
  moveForward/=moveLen;moveRight/=moveLen;
- // WASD moves relative to the camera's horizontal facing direction.
- // W follows the camera's horizontal look direction; D follows its right axis.
- // Player and camera positions move together, so strafing carries both right.
- const fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
- const dx=(fx*moveForward+rx*moveRight)*speed*dt;
- const dz=(fz*moveForward+rz*moveRight)*speed*dt;
+ // The direction selected by WASD becomes the explorer's new forward.
+ // Capture the camera heading when movement starts so holding A/D/S does
+ // not continuously rotate the heading around the compass.
+ if(moving){
+  if(movementBaseYaw===null)movementBaseYaw=yaw;
+ }else{
+  movementBaseYaw=null;
+ }
+ const desiredYaw=moving?movementBaseYaw+Math.atan2(moveRight,moveForward):yaw;
+ const yawDelta=Math.atan2(Math.sin(desiredYaw-yaw),Math.cos(desiredYaw-yaw));
+ if(moving)yaw+=yawDelta*Math.min(1,dt*12);
+ // Travel along the selected direction immediately while the camera turns
+ // smoothly to face it. Once turned, W follows that new forward direction.
+ const dx=(moving?Math.sin(desiredYaw):0)*speed*dt;
+ const dz=(moving?-Math.cos(desiredYaw):0)*speed*dt;
  const nx=THREE.MathUtils.clamp(px+dx,-394,394),nz=THREE.MathUtils.clamp(pz+dz,-394,394);
  const ny=heightAt(nx,nz);
  // Swept horizontal collision against every tree trunk. Test X and Z separately
