@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 1.9</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.18</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -341,21 +341,21 @@ const trunkGeo=new THREE.CylinderGeometry(.35,.55,5,6);const leafGeo=new THREE.C
 const trunkMat=mat(0x574332),leafMats=[mat(0x294d32),mat(0x355b38),mat(0x42683e),mat(0x526f43)];
 const trunks=[],canopies=[];const dummy=new THREE.Object3D();let treeData=[];
 // General woodland coverage across the region.
-for(let i=0;i<2700;i++){
+for(let i=0;i<3900;i++){
  let x=(Math.random()-.5)*worldSize,z=(Math.random()-.5)*worldSize;
  let y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- if(Math.abs(x-riverX)<19||y<waterLevel+1)continue;
+ if(Math.abs(x-riverX)<10.5||y<waterLevel+1)continue;
  if(Math.random()<.12)continue;
  let scale=.72+Math.random()*1.12;
  treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
 }
 // Dense riparian forest: trees fill both sides of the stream, with a narrow
 // natural opening left immediately beside the water for reeds, gravel and access.
-for(let i=0;i<2100;i++){
+for(let i=0;i<3000;i++){
  let z=-390+Math.random()*780;
  let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
  let side=Math.random()<.5?-1:1;
- let distance=20+Math.random()*78;
+ let distance=10.5+Math.random()*88;
  let x=riverX+side*distance;
  let y=heightAt(x,z);
  if(y<waterLevel+1)continue;
@@ -366,12 +366,12 @@ for(let i=0;i<2100;i++){
 }
 // Transitional hillside forest: fill the broad empty slope between the
 // low riverbank vegetation and the mature tree stands on the higher ground.
-for(let i=0;i<3600;i++){
+for(let i=0;i<4800;i++){
  let z=-395+Math.random()*790;
  let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
  let side=Math.random()<.5?-1:1;
  // Dense near the lower slope, then gradually more open toward the ridge.
- let distance=42+Math.random()*165;
+ let distance=30+Math.random()*170;
  let x=riverX+side*distance;
  let y=heightAt(x,z);
  if(y<waterLevel+1)continue;
@@ -381,16 +381,28 @@ for(let i=0;i<3600;i++){
  let scale=.82+Math.random()*.9+elevation*.48;
  treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
 }
+// Full-map forest infill: a jittered natural grid prevents empty gaps between
+// the regional forest bands while preserving the river channel and small glades.
+for(let gx=-392;gx<=392;gx+=8.5){
+ for(let gz=-392;gz<=392;gz+=8.5){
+  const x=gx+(Math.random()-.5)*8.4,z=gz+(Math.random()-.5)*8.4;
+  const y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+  if(Math.abs(x-riverX)<9.5||y<waterLevel+1)continue;
+  if(Math.random()<.08)continue;
+  const scale=.76+Math.random()*.92+Math.max(0,y)*.003;
+  treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+ }
+}
 // Continuous mid-slope woodland belt. The previous random scatter left
 // large visual holes; this denser band deliberately bridges the river-edge
 // saplings and the mature ridge forest on BOTH sides of the valley.
 for(let sideIndex=0;sideIndex<2;sideIndex++){
  const side=sideIndex===0?-1:1;
- for(let i=0;i<3600;i++){
+ for(let i=0;i<5000;i++){
   const z=-395+Math.random()*790;
   const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
   // Overlap the inner and outer forest bands to eliminate the bare strip.
-  const distance=24+Math.random()*145;
+  const distance=11+Math.random()*150;
   const x=riverX+side*distance;
   const y=heightAt(x,z);
   if(y<waterLevel+1)continue;
