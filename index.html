@@ -403,38 +403,61 @@ for(let i=0;i<13;i++){
 // Five distinct age/species silhouettes replace the placeholder procedural canopy.
 const forestLoader=new GLTFLoader();
 const forestModelUrls=[
- 'https://cdn.3dassets.dev/assets/28310/v1/model.glb', // mature oak
- 'https://cdn.3dassets.dev/assets/28313/v1/model.glb', // old oak
- 'https://cdn.3dassets.dev/assets/28315/v1/model.glb', // mature beech
- 'https://cdn.3dassets.dev/assets/28312/v1/model.glb', // young oak
- 'https://cdn.3dassets.dev/assets/28314/v1/model.glb'  // young beech
+ 'https://cdn.3dassets.dev/assets/28310/v1/model.glb',
+ 'https://cdn.3dassets.dev/assets/28313/v1/model.glb',
+ 'https://cdn.3dassets.dev/assets/28315/v1/model.glb',
+ 'https://cdn.3dassets.dev/assets/28312/v1/model.glb',
+ 'https://cdn.3dassets.dev/assets/28314/v1/model.glb'
 ];
-const forestTemplates=[];
 const forestStatus=document.createElement('div');
 forestStatus.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914cc;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none';
-forestStatus.textContent='Loading forest models…';document.body.appendChild(forestStatus);
-Promise.all(forestModelUrls.map(url=>new Promise((resolve,reject)=>forestLoader.load(url,g=>resolve(g.scene),undefined,reject))))
-.then(models=>{
- models.forEach((model,index)=>{
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;}});
-  forestTemplates[index]=model;
- });
- const step=Math.max(1,Math.ceil(treeData.length/1750));
- let placed=0;
- for(let i=0;i<treeData.length;i+=step){
-  const t=treeData[i],dist=Math.abs(t.x-(Math.sin(t.z*.009)*48+Math.sin(t.z*.021)*13));
-  const variant=dist<75?(Math.random()<.48?0:2):(Math.random()<.34?0:Math.random()<.5?1:2);
-  const tree=forestTemplates[variant].clone(true);
-  const scale=(.58+Math.random()*.42)*(t.scale>.0?Math.min(1.25,t.scale):1);
-  tree.position.set(t.x,t.y,t.z);tree.rotation.y=t.rot;tree.scale.setScalar(scale);
-  const near=Math.hypot(t.x,t.z)<145;
-  tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
-  scene.add(tree);placed++;
+forestStatus.textContent='Loading woodland models…';document.body.appendChild(forestStatus);
+const forestLoadJobs=forestModelUrls.map(url=>new Promise(resolve=>forestLoader.load(url,g=>resolve(g.scene),undefined,()=>resolve(null))));
+Promise.all(forestLoadJobs).then(models=>{
+ const forestTemplates=models.filter(Boolean);
+ forestTemplates.forEach(model=>model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;}}));
+ const trunkMat=mat(0x59402e),barkMat=mat(0x49382b);
+ const canopyMats=[mat(0x294c32),mat(0x365d38),mat(0x466b40),mat(0x587747),mat(0x71864c)];
+ const fallbackTree=()=>{
+  const g=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.48,7.2,8),trunkMat);trunk.position.y=3.6;trunk.castShadow=true;g.add(trunk);
+  for(let b=0;b<7;b++){
+   const a=b*Math.PI*2/7+.3,len=1.5+Math.random()*1.2,y=3.8+Math.random()*2.4;
+   const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055,.14,len,6),barkMat);
+   branch.position.set(Math.cos(a)*len*.35,y,Math.sin(a)*len*.35);
+   branch.rotation.z=Math.cos(a)*-.72;branch.rotation.x=Math.sin(a)*.72;branch.castShadow=true;g.add(branch);
+  }
+  for(let c=0;c<9;c++){
+   const a=c*2.399,ring=.4+Math.random()*1.35;
+   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),canopyMats[c%canopyMats.length]);
+   crown.position.set(Math.cos(a)*ring,6.4+Math.random()*2.5,Math.sin(a)*ring);
+   crown.scale.set(.9+Math.random()*.7,1.05+Math.random()*.75,.85+Math.random()*.65);
+   crown.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
+  }
+  return g;
+ };
+ const fallbackTemplates=Array.from({length:4},fallbackTree);
+ const templates=forestTemplates.length?forestTemplates:fallbackTemplates;
+ const step=10.5;let placed=0;
+ for(let z=-390;z<=390;z+=step){
+  for(let x=-390;x<=390;x+=step){
+   const jx=x+(Math.random()-.5)*step*.9,jz=z+(Math.random()-.5)*step*.9;
+   const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
+   const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
+   if(riverDist<38||y<waterLevel+.25||Math.random()<.13)continue;
+   const template=templates[Math.floor(Math.random()*templates.length)];
+   const tree=template.clone(true);
+   const slopeScale=THREE.MathUtils.clamp(.88+(y+5)*.009,.72,1.18);
+   const scale=(.72+Math.random()*.5)*slopeScale*(riverDist<72?.78:1);
+   tree.position.set(jx,y,jz);tree.rotation.y=Math.random()*Math.PI*2;tree.scale.setScalar(scale);
+   const near=Math.hypot(jx,jz)<180;
+   tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
+   scene.add(tree);placed++;
+  }
  }
- forestStatus.textContent='Forest models loaded · '+placed+' trees';
- window.setTimeout(()=>forestStatus.remove(),4200);
-})
-.catch(error=>{console.error('Forest model loading failed',error);forestStatus.textContent='Forest models failed to load — check connection';});
+ forestStatus.textContent=(forestTemplates.length?'Loaded '+forestTemplates.length+' woodland models':'Using detailed procedural woodland')+' · '+placed+' trees';
+ window.setTimeout(()=>forestStatus.remove(),5200);
+}).catch(error=>{console.error('Woodland setup failed',error);forestStatus.textContent='Woodland setup failed';});
 // Dense river-edge understory: shrubs, fern-like plants, young saplings and
 // fallen branches fill the open strip between the water and the forest trees.
 const shrubMats=[mat(0x344f31),mat(0x45663a),mat(0x607746),mat(0x78864a)];
