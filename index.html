@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.35</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.36</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -115,25 +115,25 @@ function smoothNoise(x,z,scale){let ix=Math.floor(x/scale),iz=Math.floor(z/scale
 // Real scanned forest-floor material from Poly Haven (CC0).
 // Forest Leaves 02 provides moss, leaf litter, twigs and uneven organic detail.
 const groundTextureLoader=new THREE.TextureLoader();
-const groundTextureUrl='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02';
+const groundTextureUrl='https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_02/forest_leaves_02';
 const configureGroundTexture=tex=>{
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
- tex.repeat.set(145,145);
+ tex.repeat.set(92,92);
  tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  tex.needsUpdate=true;
  return tex;
 };
-groundTextureLoader.load(groundTextureUrl+'_diff_1k.jpg',tex=>{
+groundTextureLoader.load(groundTextureUrl+'_diff_1k.png',tex=>{
  tex.colorSpace=THREE.SRGBColorSpace;
  groundMat.map=configureGroundTexture(tex);
  groundMat.needsUpdate=true;
 },undefined,()=>console.warn('Forest floor albedo texture could not be loaded.'));
-groundTextureLoader.load(groundTextureUrl+'_nor_gl_1k.jpg',tex=>{
+groundTextureLoader.load(groundTextureUrl+'_nor_gl_1k.png',tex=>{
  groundMat.normalMap=configureGroundTexture(tex);
  groundMat.normalScale.set(.48,.48);
  groundMat.needsUpdate=true;
 },undefined,()=>console.warn('Forest floor normal texture could not be loaded.'));
-groundTextureLoader.load(groundTextureUrl+'_rough_1k.jpg',tex=>{
+groundTextureLoader.load(groundTextureUrl+'_arm_1k.png',tex=>{
  groundMat.roughnessMap=configureGroundTexture(tex);
  groundMat.roughness=1;
  groundMat.needsUpdate=true;
@@ -477,10 +477,10 @@ Promise.all(forestLoadJobs).then(models=>{
   }
   return true;
  };
- for(let i=0;i<19000;i++){
+ for(let i=0;i<46000;i++){
   const jx=-390+forestRand()*780,jz=-390+forestRand()*780;
   const density=forestField(jx,jz);
-  if(forestRand()>(.16+density*.72))continue;
+  if(forestRand()>(.42+density*.55))continue;
   const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
   const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
   if(riverDist<25)continue;
@@ -493,7 +493,7 @@ Promise.all(forestLoadJobs).then(models=>{
   const sizeVariation=.88+Math.pow(forestRand(),.9)*.24;
   const riverScale=THREE.MathUtils.clamp((riverDist-25)/28,.72,1);
   const scale=distanceGrowth*sizeVariation*riverScale;
-  const canopyRadius=canopyRadii[speciesIndex]*scale*.78;
+  const canopyRadius=canopyRadii[speciesIndex]*scale*.48;
   if(!canPlaceTree(jx,jz,canopyRadius))continue;
   const treeData={x:jx,y,z:jz,scale,rotation:forestRand()*Math.PI*2};
   placements[speciesIndex].push(treeData);
