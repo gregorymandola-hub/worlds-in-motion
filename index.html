@@ -388,7 +388,7 @@ for(let gx=-398;gx<=398;gx+=4.6){
   const x=gx+(Math.random()-.5)*4.0,z=gz+(Math.random()-.5)*4.0;
   const y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
   // Keep only the actual river channel clear; do not exclude the surrounding floodplain.
-  if(Math.abs(x-riverX)<10.5||y<waterLevel+.12)continue;
+  if(Math.abs(x-riverX)<10.5)continue;
   if(Math.random()<.025)continue;
   const scale=.62+Math.random()*1.25+Math.max(0,y)*.003;
   treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
