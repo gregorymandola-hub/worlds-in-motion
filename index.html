@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.21</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.22</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -77,17 +77,17 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const container=document.getElementById('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x69777a); scene.fog=new THREE.FogExp2(0x77817f,0.00235);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,2200);
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; container.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; container.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce9e5,0x53634b,.92));
 const sun=new THREE.DirectionalLight(0xffedcf,1.75); sun.position.set(-180,260,120); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-240;sun.shadow.camera.right=240;sun.shadow.camera.top=240;sun.shadow.camera.bottom=-240;scene.add(sun);
-// High, layered storm-cloud canopy: soft overlapping grey cloud masses.
-const cloudMat=new THREE.MeshStandardMaterial({color:0x596365,roughness:1,transparent:true,opacity:.78,flatShading:false});
-const cloudLightMat=new THREE.MeshStandardMaterial({color:0x737d7d,roughness:1,transparent:true,opacity:.62});
-const cloudGeo=new THREE.SphereGeometry(1,12,8),cloudA=new THREE.InstancedMesh(cloudGeo,cloudMat,95),cloudB=new THREE.InstancedMesh(cloudGeo,cloudLightMat,70);
+// Broad, distant overcast deck made from many smaller overlapping cloud lobes.
+const cloudMat=new THREE.MeshStandardMaterial({color:0x424b50,roughness:1,flatShading:false});
+const cloudLightMat=new THREE.MeshStandardMaterial({color:0x687276,roughness:1});
+const cloudGeo=new THREE.SphereGeometry(1,20,12),cloudA=new THREE.InstancedMesh(cloudGeo,cloudMat,420),cloudB=new THREE.InstancedMesh(cloudGeo,cloudLightMat,300);
 const cloudDummy=new THREE.Object3D();
-for(let i=0;i<95;i++){const x=(Math.random()-.5)*1500,z=(Math.random()-.5)*1500;cloudDummy.position.set(x,105+Math.random()*30,z);cloudDummy.scale.set(24+Math.random()*48,5+Math.random()*9,18+Math.random()*34);cloudDummy.rotation.y=Math.random()*Math.PI;cloudDummy.updateMatrix();cloudA.setMatrixAt(i,cloudDummy.matrix)}
-for(let i=0;i<70;i++){const x=(Math.random()-.5)*1500,z=(Math.random()-.5)*1500;cloudDummy.position.set(x,119+Math.random()*24,z);cloudDummy.scale.set(18+Math.random()*42,4+Math.random()*7,16+Math.random()*28);cloudDummy.rotation.y=Math.random()*Math.PI;cloudDummy.updateMatrix();cloudB.setMatrixAt(i,cloudDummy.matrix)}
-scene.add(cloudA,cloudB);
+for(let i=0;i<420;i++){const x=(Math.random()-.5)*2600,z=(Math.random()-.5)*2600;cloudDummy.position.set(x,205+Math.random()*22,z);cloudDummy.scale.set(13+Math.random()*27,4+Math.random()*7,12+Math.random()*24);cloudDummy.rotation.y=Math.random()*Math.PI;cloudDummy.updateMatrix();cloudA.setMatrixAt(i,cloudDummy.matrix)}
+for(let i=0;i<300;i++){const x=(Math.random()-.5)*2600,z=(Math.random()-.5)*2600;cloudDummy.position.set(x,218+Math.random()*20,z);cloudDummy.scale.set(10+Math.random()*22,3+Math.random()*6,10+Math.random()*20);cloudDummy.rotation.y=Math.random()*Math.PI;cloudDummy.updateMatrix();cloudB.setMatrixAt(i,cloudDummy.matrix)}
+cloudA.castShadow=false;cloudB.castShadow=false;scene.add(cloudA,cloudB);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
 const groundMat=mat(0x56744a), waterMat=new THREE.MeshStandardMaterial({color:0x397f91,roughness:.24,metalness:.08,transparent:true,opacity:.88});
 const worldSize=800, seg=320, heights=new Float32Array((seg+1)*(seg+1));
@@ -382,7 +382,7 @@ for(let i=0;i<13;i++){
 }
 
 // Procedural trees: instanced meshes for performance
-const trunkGeo=new THREE.CylinderGeometry(.22,.58,7,9);const leafGeo=new THREE.IcosahedronGeometry(1,2);
+const trunkGeo=new THREE.CylinderGeometry(.18,.62,8,10,3);const leafGeo=new THREE.IcosahedronGeometry(1,1);
 const trunkMat=mat(0x574332),leafMats=[mat(0x294d32),mat(0x355b38),mat(0x42683e),mat(0x526f43)];
 const trunks=[],canopies=[];const dummy=new THREE.Object3D();let treeData=[];
 function riverTreeFactor(distance){return .38+.62*THREE.MathUtils.smoothstep(distance,22,112)}
@@ -440,18 +440,25 @@ for(let i=0;i<11500;i++){
  const scale=(.68+Math.random()*1.12)*riverTreeFactor(riverDistance);
  treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
 }
-const trunkMesh=new THREE.InstancedMesh(trunkGeo,trunkMat,treeData.length);const leafMeshes=leafMats.map(m=>new THREE.InstancedMesh(leafGeo,m,treeData.length*4));let counts=[0,0,0,0];
+const trunkMesh=new THREE.InstancedMesh(trunkGeo,trunkMat,treeData.length);const branchGeo=new THREE.CylinderGeometry(.10,.19,1,6);const branchMesh=new THREE.InstancedMesh(branchGeo,trunkMat,treeData.length*4);let branchCount=0;
+const leafMeshes=leafMats.map(m=>new THREE.InstancedMesh(leafGeo,m,treeData.length*8));let counts=[0,0,0,0];
 treeData.forEach((t,i)=>{
- dummy.position.set(t.x,t.y+3.5*t.scale,t.z);dummy.rotation.set(0,t.rot,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();trunkMesh.setMatrixAt(i,dummy.matrix);
- const crownY=t.y+7.2*t.scale;
+ const h=t.scale;
+ dummy.position.set(t.x,t.y+4*h,t.z);dummy.rotation.set(0,t.rot,0);dummy.scale.set(h,h,h);dummy.updateMatrix();trunkMesh.setMatrixAt(i,dummy.matrix);
+ // Four tapered limbs angle outward from the trunk, visible beneath the crown.
+ for(let b=0;b<4;b++){const ang=t.rot+b*Math.PI*.5+(hash(i,b)-.5)*.4,len=(2.4+hash(b,i)*1.3)*h;
+  const start=new THREE.Vector3(t.x,t.y+(4.4+hash(i,b)*1.2)*h,t.z),end=new THREE.Vector3(start.x+Math.cos(ang)*len,start.y+(1.3+hash(b,i+3))*h,start.z+Math.sin(ang)*len);
+  const mid=start.clone().add(end).multiplyScalar(.5),dir=end.clone().sub(start);dummy.position.copy(mid);dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());dummy.scale.set(.75*h,dir.length(),.75*h);dummy.updateMatrix();branchMesh.setMatrixAt(branchCount++,dummy.matrix);
+ }
+ const crownY=t.y+8.1*h;
  const clusters=[
-  [0,0,0,2.6,2.8,2.5],
-  [-1.65,1.0,.25,1.9,2.15,1.85],
-  [1.55,.85,-.35,2.0,2.25,1.9],
-  [.1,1.45,1.45,1.75,1.9,1.8]
+  [0,0,0,2.15,2.25,2.05],[-1.35,.55,.2,1.55,1.8,1.6],[1.35,.75,-.4,1.65,1.85,1.55],
+  [-.55,1.35,1.2,1.45,1.55,1.45],[.85,1.25,-1.25,1.5,1.7,1.45],
+  [0,1.9,.1,1.35,1.55,1.3],[-1.2,-.2,-1.05,1.15,1.3,1.15],[1.15,-.15,1.0,1.2,1.35,1.15]
  ];
- clusters.forEach((c,k)=>{dummy.position.set(t.x+c[0]*t.scale,crownY+c[1]*t.scale,t.z+c[2]*t.scale);dummy.rotation.set((hash(i,k)-.5)*.28,t.rot+(hash(k,i)-.5)*.7,(hash(i+4,k)-.5)*.22);dummy.scale.set(c[3]*t.scale,c[4]*t.scale,c[5]*t.scale);dummy.updateMatrix();leafMeshes[(t.color+(k===0?0:(hash(i,k)>.5?1:0)))%4].setMatrixAt(counts[(t.color+(k===0?0:(hash(i,k)>.5?1:0)))%4]++,dummy.matrix)});
+ clusters.forEach((c,k)=>{dummy.position.set(t.x+c[0]*h,crownY+c[1]*h,t.z+c[2]*h);dummy.rotation.set((hash(i,k)-.5)*.55,t.rot+(hash(k,i)-.5)*1.1,(hash(i+4,k)-.5)*.4);dummy.scale.set(c[3]*h,c[4]*h,c[5]*h);dummy.updateMatrix();const mi=(t.color+(hash(i,k)>.68?1:0))%4;leafMeshes[mi].setMatrixAt(counts[mi]++,dummy.matrix)});
 });
+branchMesh.count=branchCount;branchMesh.castShadow=true;scene.add(branchMesh);
 trunkMesh.count=treeData.length;trunkMesh.castShadow=true;trunkMesh.receiveShadow=true;scene.add(trunkMesh);leafMeshes.forEach((m,i)=>{m.count=counts[i];m.castShadow=true;scene.add(m)});
 // Dense river-edge understory: shrubs, fern-like plants, young saplings and
 // fallen branches fill the open strip between the water and the forest trees.
