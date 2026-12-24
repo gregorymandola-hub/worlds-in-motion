@@ -395,18 +395,23 @@ for(let gx=-395;gx<=395;gx+=5.4){
   treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
  }
 }
-// Dense starting-region woodland: explicitly cover the broad open ground
-// around the explorer instead of relying on the wider random forest bands.
-for(let gx=-220;gx<=220;gx+=4.2){
- for(let gz=-270;gz<=235;gz+=4.2){
-  const x=gx+(Math.random()-.5)*3.8,z=gz+(Math.random()-.5)*3.8;
-  const y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
-  if(Math.abs(x-riverX)<12||y<waterLevel+1)continue;
-  // Leave only a small breathing space at the player's starting position.
-  if(Math.hypot(x,z+30)<13)continue;
-  if(Math.random()<.035)continue;
-  const scale=.62+Math.random()*1.35+Math.max(0,y)*.003;
-  treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+// Riverbank woodland belt: place trees by distance from the actual river
+// so the open grassy floodplain is filled without thickening distant forest.
+for(let z=-392;z<=392;z+=6.2){
+ const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+ for(const side of [-1,1]){
+  for(let row=0;row<7;row++){
+   const distance=17+row*6.2+(Math.random()-.5)*3.2;
+   const x=riverX+side*distance+(Math.random()-.5)*2.4;
+   const zz=z+(Math.random()-.5)*3.0;
+   const y=heightAt(x,zz);
+   // Only reject genuinely submerged ground; the old +1m cutoff
+   // incorrectly excluded much of the visible grassy river terrace.
+   if(y<waterLevel+.12)continue;
+   if(Math.random()<.07)continue;
+   const scale=.58+Math.random()*1.18+Math.max(0,y)*.003;
+   treeData.push({x,z:zz,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
+  }
  }
 }
 // Continuous mid-slope woodland belt. The previous random scatter left
