@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.36</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.37</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -147,12 +147,12 @@ function heightAt(x,z){
  let ridge=Math.max(0,smoothNoise(x+70,z-300,250)-.53)*32;
  const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
  const riverDist=Math.abs(x-riverX);
- const valleyFade=1-THREE.MathUtils.smoothstep(riverDist,24,118);
+ const valleyFade=1-THREE.MathUtils.smoothstep(riverDist,28,145);
  broad *= 1-valleyFade*.42;
  ridge *= 1-valleyFade*.88;
  // A wide, shallow floodplain blends into a rounded channel rather than
  // creating a sharp trench or a towering embankment.
- const valley=Math.pow(Math.max(0,1-riverDist/105),2)*5.5;
+ const valley=Math.pow(Math.max(0,1-riverDist/130),2)*6.2;
  const channelT=THREE.MathUtils.clamp((riverDist-13)/42,0,1);
  const channelBlend=channelT*channelT*(3-2*channelT);
  const channelDepth=4.8*(1-channelBlend);
@@ -169,7 +169,7 @@ for(let i=0;i<pos.count;i++){
  const broad=smoothNoise(x+220,z-90,48),fine=smoothNoise(x-70,z+130,17);
  const patch=THREE.MathUtils.clamp(.5+(broad-.5)*.55+(fine-.5)*.22,0,1);
  const col=grassB.clone().lerp(grassA,patch);
- if(dist<125)col.lerp(dampGrass,(1-THREE.MathUtils.smoothstep(dist,20,125))*.48);
+ if(dist<155)col.lerp(dampGrass,(1-THREE.MathUtils.smoothstep(dist,16,155))*.62);
  if(fine>.78&&dist>22)col.lerp(bareSoil,(fine-.78)*.42);
  groundColors.push(col.r,col.g,col.b);
 }
@@ -480,10 +480,11 @@ Promise.all(forestLoadJobs).then(models=>{
  for(let i=0;i<46000;i++){
   const jx=-390+forestRand()*780,jz=-390+forestRand()*780;
   const density=forestField(jx,jz);
-  if(forestRand()>(.42+density*.55))continue;
+  const riverWetness=1-THREE.MathUtils.smoothstep(Math.abs(jx-(Math.sin(jz*.009)*48+Math.sin(jz*.021)*13)),16,115);
+  if(forestRand()>(.42+density*.55+riverWetness*.18))continue;
   const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
   const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
-  if(riverDist<25)continue;
+  if(riverDist<16)continue;
   const clearingA=Math.hypot(jx-118,jz+92),clearingB=Math.hypot(jx+205,jz-174);
   if((clearingA<18&&forestRand()<.88)||(clearingB<12&&forestRand()<.8))continue;
   let speciesRoll=forestRand()*forestSpeciesWeights.reduce((a,b)=>a+b,0),speciesIndex=0;
@@ -491,8 +492,8 @@ Promise.all(forestLoadJobs).then(models=>{
   const distanceFromRover=Math.hypot(jx,jz+30);
   const distanceGrowth=THREE.MathUtils.lerp(.48,1.38,THREE.MathUtils.smoothstep(distanceFromRover,35,310));
   const sizeVariation=.88+Math.pow(forestRand(),.9)*.24;
-  const riverScale=THREE.MathUtils.clamp((riverDist-25)/28,.72,1);
-  const scale=distanceGrowth*sizeVariation*riverScale;
+  const wetTreeGrowth=1+riverWetness*.16;
+  const scale=distanceGrowth*sizeVariation*wetTreeGrowth;
   const canopyRadius=canopyRadii[speciesIndex]*scale*.48;
   if(!canPlaceTree(jx,jz,canopyRadius))continue;
   const treeData={x:jx,y,z:jz,scale,rotation:forestRand()*Math.PI*2};
