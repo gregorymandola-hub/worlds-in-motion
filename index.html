@@ -666,7 +666,7 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:
  const nx=THREE.MathUtils.clamp(px+dx,-394,394),nz=THREE.MathUtils.clamp(pz+dz,-394,394);
  const ny=heightAt(nx,nz);
  if(ny>-20){px=nx;pz=nz;py=ny;player.position.set(px,py,pz)}
- if(moving){const desiredYaw=Math.atan2(dx,-dz);const characterYaw=desiredYaw-Math.PI;const turnDelta=Math.atan2(Math.sin(characterYaw-player.rotation.y),Math.cos(characterYaw-player.rotation.y));player.rotation.y+=turnDelta*Math.min(1,dt*10)}
+ if(moving){const characterYaw=Math.atan2(dx,dz);const turnDelta=Math.atan2(Math.sin(characterYaw-player.rotation.y),Math.cos(characterYaw-player.rotation.y));player.rotation.y+=turnDelta*Math.min(1,dt*8)}
  // Small jump for traversing rocks and uneven ground.
  if(keys.Space&&grounded){verticalVelocity=7.2;grounded=false;keys.Space=false}
  if(!grounded){verticalVelocity-=19*dt;py+=verticalVelocity*dt;if(py<=heightAt(px,pz)){py=heightAt(px,pz);verticalVelocity=0;grounded=true}player.position.y=py}
