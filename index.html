@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.33</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.34</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -403,6 +403,7 @@ for(let i=0;i<13;i++){
 // Procedural trees: instanced meshes for performance
 // Real CC0 temperate woodland models from Dense Temperate Forest Flora.
 // Five distinct age/species silhouettes replace the placeholder procedural canopy.
+const treeColliders=[]; // CPU-side trunk collision proxies for the instanced forest.
 const forestLoader=new GLTFLoader();
 const forestKtx2=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
 forestLoader.setKTX2Loader(forestKtx2).setMeshoptDecoder(MeshoptDecoder);
@@ -450,6 +451,24 @@ Promise.all(forestLoadJobs).then(models=>{
   return THREE.MathUtils.clamp(broad*.72+fine*.28,0,1);
  };
  const placements=templates.map(()=>[]);
+ const canopyRadii=speciesParts.map(parts=>{
+  const box=new THREE.Box3();
+  const v=new THREE.Vector3();
+  for(const part of parts){part.geometry.computeBoundingBox();const b=part.geometry.boundingBox.clone().applyMatrix4(part.local);box.union(b);}
+  const size=box.getSize(v);
+  return Math.max(2.2,Math.hypot(size.x,size.z)*.5);
+ });
+ const acceptedTrees=[];
+ const spacingCell=10,spacingGrid=new Map();
+ const cellKey=(x,z)=>Math.floor(x/spacingCell)+','+Math.floor(z/spacingCell);
+ const canPlaceTree=(x,z,radius)=>{
+  const gx=Math.floor(x/spacingCell),gz=Math.floor(z/spacingCell),reach=Math.ceil((radius+10)/spacingCell);
+  for(let dz=-reach;dz<=reach;dz++)for(let dx=-reach;dx<=reach;dx++){
+   const list=spacingGrid.get((gx+dx)+','+(gz+dz));if(!list)continue;
+   for(const other of list)if(Math.hypot(x-other.x,z-other.z)<radius+other.radius)return false;
+  }
+  return true;
+ };
  for(let i=0;i<19000;i++){
   const jx=-390+forestRand()*780,jz=-390+forestRand()*780;
   const density=forestField(jx,jz);
@@ -466,8 +485,15 @@ Promise.all(forestLoadJobs).then(models=>{
   const sizeVariation=.88+Math.pow(forestRand(),.9)*.24;
   const riverScale=THREE.MathUtils.clamp((riverDist-25)/28,.72,1);
   const scale=distanceGrowth*sizeVariation*riverScale;
-  placements[speciesIndex].push({x:jx,y,z:jz,scale,rotation:forestRand()*Math.PI*2});
+  const canopyRadius=canopyRadii[speciesIndex]*scale*.78;
+  if(!canPlaceTree(jx,jz,canopyRadius))continue;
+  const treeData={x:jx,y,z:jz,scale,rotation:forestRand()*Math.PI*2};
+  placements[speciesIndex].push(treeData);
+  acceptedTrees.push({x:jx,z:jz,radius:Math.max(.48,Math.min(1.15,canopyRadii[speciesIndex]*.10))*scale});
+  const key=cellKey(jx,jz);if(!spacingGrid.has(key))spacingGrid.set(key,[]);
+  spacingGrid.get(key).push({x:jx,z:jz,radius:canopyRadius});
  }
+ treeColliders.push(...acceptedTrees);
  const dummy=new THREE.Object3D(),treeMatrix=new THREE.Matrix4(),instanceMatrix=new THREE.Matrix4();
  let placed=0,batches=0;
  templates.forEach((template,speciesIndex)=>{
@@ -593,7 +619,21 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:
  const dz=(fz*moveForward+rz*moveRight)*speed*dt;
  const nx=THREE.MathUtils.clamp(px+dx,-394,394),nz=THREE.MathUtils.clamp(pz+dz,-394,394);
  const ny=heightAt(nx,nz);
- if(ny>-20){px=nx;pz=nz;py=ny;player.position.set(px,py,pz)}
+ // Swept horizontal collision against every tree trunk. Test X and Z separately
+ // so the explorer can slide along trunks instead of getting stuck.
+ const playerRadius=.48;
+ const blocked=(x,z)=>{
+  for(const tree of treeColliders)if(Math.hypot(x-tree.x,z-tree.z)<playerRadius+tree.radius)return true;
+  for(const find of finds){if(find.collected)continue;const r=Math.max(find.mesh.scale.x,find.mesh.scale.z)*.72;if(Math.hypot(x-find.mesh.position.x,z-find.mesh.position.z)<playerRadius+r)return true;}
+  return false;
+ };
+ let resolvedX=px,resolvedZ=pz;
+ if(ny>-20&&!blocked(nx,nz)){resolvedX=nx;resolvedZ=nz;}
+ else{
+  if(ny>-20&&!blocked(nx,pz))resolvedX=nx;
+  if(ny>-20&&!blocked(resolvedX,nz))resolvedZ=nz;
+ }
+ px=resolvedX;pz=resolvedZ;py=heightAt(px,pz);player.position.set(px,py,pz);
  if(moving){const characterYaw=Math.atan2(dx,dz);const turnDelta=Math.atan2(Math.sin(characterYaw-player.rotation.y),Math.cos(characterYaw-player.rotation.y));player.rotation.y+=turnDelta*Math.min(1,dt*8)}
  // Small jump for traversing rocks and uneven ground.
  if(keys.Space&&grounded){verticalVelocity=7.2;grounded=false;keys.Space=false}
