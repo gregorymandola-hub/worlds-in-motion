@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.23</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.24</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -73,6 +73,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const container=document.getElementById('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x69777a); scene.fog=new THREE.FogExp2(0x77817f,0.00235);
@@ -397,85 +398,42 @@ for(let i=0;i<13;i++){
 }
 
 // Procedural trees: instanced meshes for performance
-const trunkGeo=new THREE.CylinderGeometry(.2,.68,8,12,4);const leafGeo=new THREE.SphereGeometry(1,14,10);
-const trunkMat=mat(0x574332),leafMats=[mat(0x294d32),mat(0x355b38),mat(0x42683e),mat(0x526f43)];
-const trunks=[],canopies=[];const dummy=new THREE.Object3D();let treeData=[];
-function riverTreeFactor(distance){return .38+.62*THREE.MathUtils.smoothstep(distance,22,112)}
-// General woodland coverage across the region.
-for(let i=0;i<3900;i++){
- let x=(Math.random()-.5)*worldSize,z=(Math.random()-.5)*worldSize;
- let y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const riverDistance=Math.abs(x-riverX);
-  if(riverDistance<23||y<waterLevel+1)continue;
- if(Math.random()<.12)continue;
- let scale=(.72+Math.random()*1.12)*riverTreeFactor(riverDistance);
- treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
-}
-// Dense riparian forest: trees fill both sides of the stream, with a narrow
-// natural opening left immediately beside the water for reeds, gravel and access.
-for(let i=0;i<3000;i++){
- let z=-390+Math.random()*780;
- let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- let side=Math.random()<.5?-1:1;
- let distance=23+Math.random()*82;
- let x=riverX+side*distance;
- let y=heightAt(x,z);
- if(y<waterLevel+1)continue;
- // Small gaps create uneven glades rather than a perfectly continuous wall.
- if(Math.random()<.09)continue;
- let scale=(.72+Math.random()*1.05)*riverTreeFactor(distance);
- treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
-}
-// Transitional hillside forest: fill the broad empty slope between the
-// low riverbank vegetation and the mature tree stands on the higher ground.
-for(let i=0;i<4800;i++){
- let z=-395+Math.random()*790;
- let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- let side=Math.random()<.5?-1:1;
- // Dense near the lower slope, then gradually more open toward the ridge.
- let distance=25+Math.random()*175;
- let x=riverX+side*distance;
- let y=heightAt(x,z);
- if(y<waterLevel+1)continue;
- if(Math.random()<.08)continue;
- // Trees become a little taller on higher ground, with natural variation.
- let elevation=THREE.MathUtils.clamp((y+5)/24,0,1);
- let scale=(.72+Math.random()*.9+elevation*.48)*riverTreeFactor(distance);
- treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
-}
-// Organic whole-map woodland: scattered groups and natural glades replace the rigid grid.
-for(let i=0;i<11500;i++){
- const x=(Math.random()-.5)*worldSize,z=(Math.random()-.5)*worldSize;
- const y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const riverDistance=Math.abs(x-riverX);
- if(riverDistance<20)continue;
- const grouping=smoothNoise(x+430,z-270,58);
- if(grouping<.22&&Math.random()<.88)continue;
- if(Math.random()<.07)continue;
- const scale=(.68+Math.random()*1.12)*riverTreeFactor(riverDistance);
- treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
-}
-const trunkMesh=new THREE.InstancedMesh(trunkGeo,trunkMat,treeData.length);const branchGeo=new THREE.CylinderGeometry(.075,.22,1,8);const branchMesh=new THREE.InstancedMesh(branchGeo,trunkMat,treeData.length*3);let branchCount=0;
-const leafMeshes=leafMats.map(m=>new THREE.InstancedMesh(leafGeo,m,treeData.length*10));let counts=[0,0,0,0];
-treeData.forEach((t,i)=>{
- const h=t.scale;
- dummy.position.set(t.x,t.y+4*h,t.z);dummy.rotation.set(0,t.rot,0);dummy.scale.set(h,h,h);dummy.updateMatrix();trunkMesh.setMatrixAt(i,dummy.matrix);
- // Four tapered limbs angle outward from the trunk, visible beneath the crown.
- for(let b=0;b<3;b++){const ang=t.rot+b*Math.PI*2/3+(hash(i,b)-.5)*.35,len=(1.25+hash(b,i)*.85)*h;
-  const start=new THREE.Vector3(t.x,t.y+(4.8+hash(i,b)*.8)*h,t.z),end=new THREE.Vector3(start.x+Math.cos(ang)*len,start.y+(.7+hash(b,i+3))*.65*h,start.z+Math.sin(ang)*len);
-  const mid=start.clone().add(end).multiplyScalar(.5),dir=end.clone().sub(start);dummy.position.copy(mid);dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());dummy.scale.set(.48*h,dir.length(),.48*h);dummy.updateMatrix();branchMesh.setMatrixAt(branchCount++,dummy.matrix);
+// Real CC0 temperate woodland models from Dense Temperate Forest Flora.
+// Five distinct age/species silhouettes replace the placeholder procedural canopy.
+const forestLoader=new GLTFLoader();
+const forestModelUrls=[
+ 'https://cdn.3dassets.dev/assets/28310/v1/model.glb', // mature oak
+ 'https://cdn.3dassets.dev/assets/28313/v1/model.glb', // old oak
+ 'https://cdn.3dassets.dev/assets/28315/v1/model.glb', // mature beech
+ 'https://cdn.3dassets.dev/assets/28312/v1/model.glb', // young oak
+ 'https://cdn.3dassets.dev/assets/28314/v1/model.glb'  // young beech
+];
+const forestTemplates=[];
+const forestStatus=document.createElement('div');
+forestStatus.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914cc;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none';
+forestStatus.textContent='Loading forest models…';document.body.appendChild(forestStatus);
+Promise.all(forestModelUrls.map(url=>new Promise((resolve,reject)=>forestLoader.load(url,g=>resolve(g.scene),undefined,reject))))
+.then(models=>{
+ models.forEach((model,index)=>{
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;}});
+  forestTemplates[index]=model;
+ });
+ const step=Math.max(1,Math.ceil(treeData.length/1750));
+ let placed=0;
+ for(let i=0;i<treeData.length;i+=step){
+  const t=treeData[i],dist=Math.abs(t.x-(Math.sin(t.z*.009)*48+Math.sin(t.z*.021)*13));
+  const variant=dist<75?(Math.random()<.48?0:2):(Math.random()<.34?0:Math.random()<.5?1:2);
+  const tree=forestTemplates[variant].clone(true);
+  const scale=(.58+Math.random()*.42)*(t.scale>.0?Math.min(1.25,t.scale):1);
+  tree.position.set(t.x,t.y,t.z);tree.rotation.y=t.rot;tree.scale.setScalar(scale);
+  const near=Math.hypot(t.x,t.z)<145;
+  tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
+  scene.add(tree);placed++;
  }
- const crownY=t.y+8.1*h;
- const clusters=[
-  [0,0,0,2.0,1.65,1.9],[-1.15,.35,.15,1.45,1.45,1.5],[1.2,.4,-.25,1.5,1.5,1.45],
-  [-.45,.95,1.0,1.35,1.4,1.35],[.75,.9,-1.0,1.35,1.45,1.3],
-  [0,1.45,.05,1.35,1.4,1.35],[-1.0,-.05,-.85,1.0,1.05,1.0],[1.0,-.05,.85,1.05,1.1,1.0],
-  [-.25,.55,-1.45,.9,1.05,.95],[.3,.65,1.45,.95,1.0,.9]
- ];
- clusters.forEach((c,k)=>{dummy.position.set(t.x+c[0]*h,crownY+c[1]*h,t.z+c[2]*h);dummy.rotation.set((hash(i,k)-.5)*.55,t.rot+(hash(k,i)-.5)*1.1,(hash(i+4,k)-.5)*.4);dummy.scale.set(c[3]*h,c[4]*h,c[5]*h);dummy.updateMatrix();const mi=(t.color+(hash(i,k)>.68?1:0))%4;leafMeshes[mi].setMatrixAt(counts[mi]++,dummy.matrix)});
-});
-branchMesh.count=branchCount;branchMesh.castShadow=true;scene.add(branchMesh);
-trunkMesh.count=treeData.length;trunkMesh.castShadow=true;trunkMesh.receiveShadow=true;scene.add(trunkMesh);leafMeshes.forEach((m,i)=>{m.count=counts[i];m.castShadow=true;scene.add(m)});
+ forestStatus.textContent='Forest models loaded · '+placed+' trees';
+ window.setTimeout(()=>forestStatus.remove(),4200);
+})
+.catch(error=>{console.error('Forest model loading failed',error);forestStatus.textContent='Forest models failed to load — check connection';});
 // Dense river-edge understory: shrubs, fern-like plants, young saplings and
 // fallen branches fill the open strip between the water and the forest trees.
 const shrubMats=[mat(0x344f31),mat(0x45663a),mat(0x607746),mat(0x78864a)];
