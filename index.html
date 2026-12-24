@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.14</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.40.00</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -80,8 +80,19 @@ import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
 import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
 
 const container=document.getElementById('game');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x69777a); scene.fog=new THREE.FogExp2(0x77817f,0.00235);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,2200);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x77817f); scene.fog=new THREE.FogExp2(0x77817f,0.0041);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,440);
+// Vegetation is partitioned into 100 m chunks. Only nearby chunks remain visible;
+// terrain and the river stay continuous so the landscape never pops apart.
+const vegetationChunkSize=100,vegetationLoadRadius=285;
+const vegetationChunks=new Map();
+function vegetationChunkKey(x,z){return Math.floor((x+400)/vegetationChunkSize)+','+Math.floor((z+400)/vegetationChunkSize);}
+function getVegetationChunk(x,z){
+ const key=vegetationChunkKey(x,z);
+ let chunk=vegetationChunks.get(key);
+ if(!chunk){chunk=new THREE.Group();chunk.name='Vegetation chunk '+key;chunk.userData.chunkKey=key;vegetationChunks.set(key,chunk);scene.add(chunk);}
+ return chunk;
+}
 const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; container.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce9e5,0x53634b,.92));
 const sun=new THREE.DirectionalLight(0xffedcf,1.75); sun.position.set(-180,260,120); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-240;sun.shadow.camera.right=240;sun.shadow.camera.top=240;sun.shadow.camera.bottom=-240;scene.add(sun);
@@ -305,7 +316,7 @@ Promise.all(riverRockAssets.map(loadRockAsset)).then(results=>{
    instance.position.y+=heightAt(x,z)-bounds.min.y-.035;
    instance.position.x=x;instance.position.z=z;
    instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-   scene.add(instance);
+   getVegetationChunk(x,z).add(instance);
    if(asset.zone==='forest'||asset.zone==='moss'){
     const radius=Math.max(.55,target*.34);
     rockColliders.push({x,z,radius});
@@ -536,11 +547,11 @@ Promise.all(forestLoadJobs).then(models=>{
   }
   return true;
  };
- for(let i=0;i<76000;i++){
+ for(let i=0;i<118000;i++){
   const jx=-390+forestRand()*780,jz=-390+forestRand()*780;
   const density=forestField(jx,jz);
   const riverWetness=1-THREE.MathUtils.smoothstep(Math.abs(jx-(Math.sin(jz*.009)*48+Math.sin(jz*.021)*13)),16,115);
-  if(forestRand()>(.42+density*.55+riverWetness*.18))continue;
+  if(forestRand()>(.55+density*.62+riverWetness*.18))continue;
   const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
   const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
   if(riverDist<16)continue;
@@ -553,7 +564,7 @@ Promise.all(forestLoadJobs).then(models=>{
   const sizeVariation=.88+Math.pow(forestRand(),.9)*.24;
   const wetTreeGrowth=1+riverWetness*.16;
   const scale=distanceGrowth*sizeVariation*wetTreeGrowth;
-  const canopyRadius=canopyRadii[speciesIndex]*scale*.48;
+  const canopyRadius=canopyRadii[speciesIndex]*scale*.40;
   if(!canPlaceTree(jx,jz,canopyRadius))continue;
   const treeData={x:jx,y,z:jz,scale,rotation:forestRand()*Math.PI*2};
   placements[speciesIndex].push(treeData);
@@ -566,19 +577,23 @@ Promise.all(forestLoadJobs).then(models=>{
  let placed=0,batches=0;
  templates.forEach((template,speciesIndex)=>{
   const trees=placements[speciesIndex];placed+=trees.length;
+  const chunkBuckets=new Map();
+  for(const t of trees){const key=vegetationChunkKey(t.x,t.z);if(!chunkBuckets.has(key))chunkBuckets.set(key,[]);chunkBuckets.get(key).push(t);}
   for(const part of speciesParts[speciesIndex]){
-   const batch=new THREE.InstancedMesh(part.geometry,part.material,Math.max(1,trees.length));
-   batch.name='Instanced woodland species '+speciesIndex;
-   batch.castShadow=false;batch.receiveShadow=false;
-   for(let i=0;i<trees.length;i++){
-    const t=trees[i];
-    dummy.position.set(t.x,t.y,t.z);dummy.rotation.set(0,t.rotation,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();
-    treeMatrix.copy(dummy.matrix);
-    instanceMatrix.multiplyMatrices(treeMatrix,part.local);
-    batch.setMatrixAt(i,instanceMatrix);
+   for(const [key,chunkTrees] of chunkBuckets){
+    const batch=new THREE.InstancedMesh(part.geometry,part.material,chunkTrees.length);
+    batch.name='Instanced woodland species '+speciesIndex+' chunk '+key;
+    batch.castShadow=false;batch.receiveShadow=false;
+    for(let i=0;i<chunkTrees.length;i++){
+     const t=chunkTrees[i];
+     dummy.position.set(t.x,t.y,t.z);dummy.rotation.set(0,t.rotation,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();
+     treeMatrix.copy(dummy.matrix);
+     instanceMatrix.multiplyMatrices(treeMatrix,part.local);
+     batch.setMatrixAt(i,instanceMatrix);
+    }
+    batch.count=chunkTrees.length;batch.instanceMatrix.needsUpdate=true;
+    batch.computeBoundingSphere();getVegetationChunk(Number(key.split(',')[0])*vegetationChunkSize-350,Number(key.split(',')[1])*vegetationChunkSize-350).add(batch);batches++;
    }
-   batch.count=trees.length;batch.instanceMatrix.needsUpdate=true;
-   batch.computeBoundingSphere();scene.add(batch);batches++;
   }
  });
  forestStatus.textContent='Loaded '+forestTemplates.length+'/7 woodland species · '+placed+' trees · '+batches+' render batches';
@@ -589,7 +604,7 @@ Promise.all(forestLoadJobs).then(models=>{
 
 // Imported CC0 woodland understory models. These replace every primitive
 // fern, shrub and log placeholder; assets are placed in irregular natural groups.
-const understory=new THREE.Group();understory.name='Imported woodland understory';scene.add(understory);
+const understory=new THREE.Group();understory.name='Imported woodland understory';
 const understoryLoader=new GLTFLoader();
 const understoryKtx2=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
 understoryLoader.setKTX2Loader(understoryKtx2).setMeshoptDecoder(MeshoptDecoder);
@@ -652,7 +667,7 @@ Promise.all(understoryAssets.map(loadUnderstoryAsset)).then(results=>{
    instance.rotation.y=Math.random()*Math.PI*2;
    instance.position.set(x,y-baseY*scale,z);
    instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-   understory.add(instance);placed++;
+   getVegetationChunk(x,z).add(instance);placed++;
   }
  });
  const loaded=results.filter(r=>r.scene).length;
@@ -754,7 +769,15 @@ function cameraUpdate(){
 function updateNearest(){nearest=null;let best=4.3;for(const f of finds){if(f.collected)continue;let d=Math.hypot(f.mesh.position.x-px,f.mesh.position.z-pz);if(d<best){best=d;nearest=f}}prompt.style.display=nearest?'block':'none';if(nearest)prompt.textContent='Press E to examine · '+nearest.name}
 function examine(){if(!nearest)return;nearest.collected=true;scene.remove(nearest.mesh);journal.unshift({name:nearest.name,description:nearest.description,kind:nearest.kind});entriesEl.innerHTML=journal.map(e=>`<div class="entry"><b>${e.name}</b><small>${e.kind}</small>${e.description}</div>`).join('');document.getElementById('count').textContent=journal.length;say('Documented: '+nearest.name);nearest=null;updateNearest()}
 function drawMap(){const c=document.getElementById('map').getContext('2d');c.clearRect(0,0,142,142);c.fillStyle='#284634';c.fillRect(0,0,142,142);c.strokeStyle='#5794a2';c.lineWidth=3;c.beginPath();for(let z=-400;z<=400;z+=5){let x=Math.sin(z*.009)*48+Math.sin(z*.021)*13;let X=71+x/800*142,Y=71+z/800*142;if(z===-400)c.moveTo(X,Y);else c.lineTo(X,Y)}c.stroke();c.fillStyle='#e8e8d5';c.beginPath();c.arc(71+px/800*142,71+pz/800*142,3.5,0,Math.PI*2);c.fill();c.strokeStyle='#9eaf91';c.lineWidth=1;c.strokeRect(1,1,140,140)}
-function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:.035,clock.getDelta());if(started){elapsed+=dt;
+function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:.035,clock.getDelta());
+ // Toggle whole 100 m vegetation chunks by player distance. Nearby chunks render;
+ // distant chunks stay resident but are excluded from draw calls until approached.
+ for(const chunk of vegetationChunks.values()){
+  const bounds=chunk.userData.chunkKey.split(',').map(Number);
+  const cx=-400+(bounds[0]+.5)*vegetationChunkSize,cz=-400+(bounds[1]+.5)*vegetationChunkSize;
+  chunk.visible=Math.hypot(cx-px,cz-pz)<vegetationLoadRadius+vegetationChunkSize*.72;
+ }
+ if(started){elapsed+=dt;
  if(characterMixer)characterMixer.update(dt);
  const movingNow=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
  const nextAction=movingNow?(keys.ShiftLeft||keys.ShiftRight?(characterActions.run||characterActions.walk):(characterActions.walk||characterActions.run)):(characterActions.idle||null);
