@@ -599,7 +599,6 @@ characterLoader.load('./man-base-character-rigged.glb',gltf=>{
    if(key.includes('idle'))characterActions.idle=action;
    else if(key.includes('run'))characterActions.run=action;
    else if(key.includes('walk'))characterActions.walk=action;
-   else if(!characterActions.idle)characterActions.idle=action;
   }
   activeCharacterAction=characterActions.idle||characterActions.walk||characterActions.run;
   if(activeCharacterAction)activeCharacterAction.play();
@@ -642,8 +641,8 @@ function drawMap(){const c=document.getElementById('map').getContext('2d');c.cle
 function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:.035,clock.getDelta());if(started){elapsed+=dt;
  if(characterMixer)characterMixer.update(dt);
  const movingNow=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
- const nextAction=movingNow?(keys.ShiftLeft||keys.ShiftRight?(characterActions.run||characterActions.walk):(characterActions.walk||characterActions.run)):(characterActions.idle||characterActions.walk);
- if(nextAction&&nextAction!==activeCharacterAction){nextAction.reset().fadeIn(.18).play();if(activeCharacterAction)activeCharacterAction.fadeOut(.18);activeCharacterAction=nextAction;}
+ const nextAction=movingNow?(keys.ShiftLeft||keys.ShiftRight?(characterActions.run||characterActions.walk):(characterActions.walk||characterActions.run)):(characterActions.idle||null);
+ if(nextAction!==activeCharacterAction){if(nextAction)nextAction.reset().fadeIn(.2).play();if(activeCharacterAction)activeCharacterAction.fadeOut(.2);activeCharacterAction=nextAction;}
  if(riverSystem.material.userData.shader)riverSystem.material.userData.shader.uniforms.uRiverTime.value=elapsed;
  for(const f of fish){
   f.t=(f.t+f.speed*dt)%1;
