@@ -404,6 +404,7 @@ for(let i=0;i<13;i++){
 // Real CC0 temperate woodland models from Dense Temperate Forest Flora.
 // Five distinct age/species silhouettes replace the placeholder procedural canopy.
 const treeColliders=[]; // CPU-side trunk collision proxies for the instanced forest.
+const rockColliders=[]; // Solid proxies for exposed landmark boulders.
 const forestLoader=new GLTFLoader();
 const forestKtx2=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
 forestLoader.setKTX2Loader(forestKtx2).setMeshoptDecoder(MeshoptDecoder);
@@ -523,7 +524,7 @@ Promise.all(forestLoadJobs).then(models=>{
 const stoneGeo=new THREE.DodecahedronGeometry(1,0),stoneMat=mat(0x777c70),quartzMat=new THREE.MeshStandardMaterial({color:0xd8d8c9,roughness:.35,metalness:.12});
 const finds=[];for(let i=0;i<48;i++){let x=(Math.random()-.5)*worldSize*.86,z=(Math.random()-.5)*worldSize*.86,y=heightAt(x,z);let riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;if(Math.abs(x-riverX)<13||y<waterLevel+1)continue;let quartz=Math.random()<.27;let s=.6+Math.random()*1.2;let mesh=new THREE.Mesh(stoneGeo,quartz?quartzMat:stoneMat);mesh.position.set(x,y+s*.3,z);mesh.scale.set(s*.9,s*.55,s*.8);mesh.rotation.set(Math.random(),Math.random(),Math.random());mesh.castShadow=true;scene.add(mesh);finds.push({mesh,name:quartz?'Quartz specimen':'Weathered stone',description:quartz?'A pale quartz vein has fractured away from the surrounding rock. Its crystalline surface catches the light.':'A rounded piece of local stone, shaped by weather and time.',collected:false,kind:quartz?'Geology':'Natural specimen'})}
 // A few landmarks
-function rockCluster(x,z){let y=heightAt(x,z);for(let i=0;i<8;i++){let r=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(0x696d65));let s=2+Math.random()*5;r.position.set(x+(Math.random()-.5)*13,y+s*.35,z+(Math.random()-.5)*13);r.scale.set(s,s*.7,s*.8);r.rotation.y=Math.random()*3;r.castShadow=true;r.receiveShadow=true;scene.add(r)}}
+function rockCluster(x,z){let y=heightAt(x,z);for(let i=0;i<8;i++){let r=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(0x696d65));let s=2+Math.random()*5;r.position.set(x+(Math.random()-.5)*13,y+s*.35,z+(Math.random()-.5)*13);r.scale.set(s,s*.7,s*.8);r.rotation.y=Math.random()*3;r.castShadow=true;r.receiveShadow=true;scene.add(r);rockColliders.push({x:r.position.x,z:r.position.z,radius:s*.68})}}
 rockCluster(-180,110);rockCluster(230,-190);rockCluster(90,280);
 // Player character: load the supplied rigged GLB from the repository assets folder.
 const player=new THREE.Group();scene.add(player);
@@ -624,6 +625,7 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:
  const playerRadius=.48;
  const blocked=(x,z)=>{
   for(const tree of treeColliders)if(Math.hypot(x-tree.x,z-tree.z)<playerRadius+tree.radius)return true;
+  for(const rock of rockColliders)if(Math.hypot(x-rock.x,z-rock.z)<playerRadius+rock.radius)return true;
   for(const find of finds){if(find.collected)continue;const r=Math.max(find.mesh.scale.x,find.mesh.scale.z)*.72;if(Math.hypot(x-find.mesh.position.x,z-find.mesh.position.z)<playerRadius+r)return true;}
   return false;
  };
