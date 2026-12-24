@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.31</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.32</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -447,7 +447,7 @@ Promise.all(forestLoadJobs).then(models=>{
   if(forestRand()>(.16+density*.72))continue;
   const riverX=Math.sin(jz*.009)*48+Math.sin(jz*.021)*13;
   const riverDist=Math.abs(jx-riverX),y=heightAt(jx,jz);
-  if(riverDist<38||y<waterLevel+.25)continue;
+  if(riverDist<25)continue; // Exclude the actual river channel, not low-lying land.
   // A few naturally irregular openings, rather than a uniform empty ring.
   const clearingA=Math.hypot(jx-118,jz+92);
   const clearingB=Math.hypot(jx+205,jz-174);
@@ -463,10 +463,13 @@ Promise.all(forestLoadJobs).then(models=>{
   }
   const template=templates[speciesIndex]||templates[0];
   const tree=template.clone(true);
-  const slopeScale=THREE.MathUtils.clamp(.88+(y+5)*.009,.72,1.18);
-  const sizeVariation=.66+Math.pow(forestRand(),.72)*.92;
-  const riverScale=THREE.MathUtils.clamp((riverDist-38)/34,.58,1);
-  const scale=sizeVariation*slopeScale*riverScale;
+  // Height gradient: young, shorter trees around the starting rover,
+  // transitioning smoothly to mature full-height trees farther into the wilds.
+  const distanceFromRover=Math.hypot(jx,jz+30);
+  const distanceGrowth=THREE.MathUtils.lerp(.48,1.38,THREE.MathUtils.smoothstep(distanceFromRover,35,310));
+  const sizeVariation=.88+Math.pow(forestRand(),.9)*.24;
+  const riverScale=THREE.MathUtils.clamp((riverDist-25)/28,.72,1);
+  const scale=distanceGrowth*sizeVariation*riverScale;
   tree.position.set(jx,y,jz);tree.rotation.y=forestRand()*Math.PI*2;tree.scale.setScalar(scale);
   tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
   scene.add(tree);placed++;
@@ -474,109 +477,8 @@ Promise.all(forestLoadJobs).then(models=>{
  forestStatus.textContent='Loaded '+forestTemplates.length+'/7 woodland species · '+placed+' trees';
  window.setTimeout(()=>forestStatus.remove(),5200);
 }).catch(error=>{console.error('Woodland setup failed',error);forestStatus.textContent='Woodland setup failed';});
-// Dense river-edge understory: shrubs, fern-like plants, young saplings and
-// fallen branches fill the open strip between the water and the forest trees.
-const shrubMats=[mat(0x344f31),mat(0x45663a),mat(0x607746),mat(0x78864a)];
-const shrubGeo=new THREE.IcosahedronGeometry(1,1);
-const shrubMeshes=shrubMats.map(m=>new THREE.InstancedMesh(shrubGeo,m,1500));
-const shrubCounts=shrubMeshes.map(()=>0);
-const fernMat=mat(0x547344),fernLightMat=mat(0x829653);
-const fernGeo=new THREE.ConeGeometry(.10,1.0,5);
-const fernMeshes=[new THREE.InstancedMesh(fernGeo,fernMat,2400),new THREE.InstancedMesh(fernGeo,fernLightMat,2400)];
-const fernCounts=[0,0];
-const trunkMat=mat(0x59402e),leafMats=[mat(0x365b35),mat(0x456b3d),mat(0x587746),mat(0x6e8750)];
-const saplingTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.11,1,5),trunkMat,280);
-const saplingCanopy=new THREE.InstancedMesh(new THREE.ConeGeometry(1.0,2.8,6),leafMats[1],280);
-const logGeo=new THREE.CylinderGeometry(.16,.22,1,7);
-const logMesh=new THREE.InstancedMesh(logGeo,bankRockMat,95);
-const underDummy=new THREE.Object3D();
-for(let i=0;i<2400;i++){
- const z=-390+Math.random()*780;
- const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const side=Math.random()<.5?-1:1;
- const distance=8+Math.random()*58;
- const x=cx+side*distance,y=heightAt(x,z);
- const size=.45+Math.random()*1.05;
- const bucket=Math.floor(Math.random()*shrubMeshes.length);
- // Several overlapping low-poly crowns form a broad, irregular shrub.
- underDummy.position.set(x,y+size*.55,z);
- underDummy.rotation.set(Math.random()*.25,Math.random()*Math.PI*2,Math.random()*.25);
- underDummy.scale.set(size*(1.1+Math.random()*.6),size*(.65+Math.random()*.35),size*(.9+Math.random()*.5));
- underDummy.updateMatrix();
- shrubMeshes[bucket].setMatrixAt(shrubCounts[bucket]++,underDummy.matrix);
-}
-for(let i=0;i<1500;i++){
- const z=-390+Math.random()*780;
- const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const side=Math.random()<.5?-1:1;
- const distance=7+Math.random()*48;
- const x=cx+side*distance,y=heightAt(x,z);
- const h=.35+Math.random()*.85;
- const angle=Math.random()*Math.PI*2;
- underDummy.position.set(x+Math.cos(angle)*.12,y+h*.42,z+Math.sin(angle)*.12);
- underDummy.rotation.set(Math.cos(angle)*.75,angle,Math.sin(angle)*.75);
- underDummy.scale.set(.7,h,.7);underDummy.updateMatrix();
- const b=Math.floor(Math.random()*2);
- fernMeshes[b].setMatrixAt(fernCounts[b]++,underDummy.matrix);
-}
-for(let i=0;i<280;i++){
- const z=-385+Math.random()*770;
- const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const side=Math.random()<.5?-1:1;
- const distance=15+Math.random()*48;
- const x=cx+side*distance,y=heightAt(x,z);
- const h=1.7+Math.random()*2.2,sc=.45+Math.random()*.5;
- underDummy.position.set(x,y+h*.42,z);
- underDummy.rotation.set(0,Math.random()*Math.PI*2,0);
- underDummy.scale.set(sc,h,sc);underDummy.updateMatrix();
- saplingTrunk.setMatrixAt(i,underDummy.matrix);
- underDummy.position.y=y+h+1.0;underDummy.scale.set(sc*1.25,sc*1.25,sc*1.25);underDummy.updateMatrix();
- saplingCanopy.setMatrixAt(i,underDummy.matrix);
-}
-// Woodland floor infill: irregular shrub islands and grass clumps away from
-// the river too, so the forest reads as continuous habitat rather than a lawn.
-for(let i=0;i<2600;i++){
- const x=(Math.random()-.5)*760,z=(Math.random()-.5)*760;
- const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const riverDist=Math.abs(x-riverX),y=heightAt(x,z);
- if(y<waterLevel+.3||riverDist<34)continue;
- const size=.28+Math.random()*.72;
- const bucket=Math.floor(Math.random()*shrubMeshes.length);
- underDummy.position.set(x,y+size*.48,z);
- underDummy.rotation.set(0,Math.random()*Math.PI*2,0);
- underDummy.scale.set(size*(1.0+Math.random()*.8),size*(.55+Math.random()*.35),size*(.9+Math.random()*.7));
- underDummy.updateMatrix();
- if(shrubCounts[bucket]<1500)shrubMeshes[bucket].setMatrixAt(shrubCounts[bucket]++,underDummy.matrix);
-}
-for(let i=0;i<1150;i++){
- const x=(Math.random()-.5)*760,z=(Math.random()-.5)*760;
- const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- if(Math.abs(x-riverX)<35)continue;
- const y=heightAt(x,z);if(y<waterLevel+.3)continue;
- const h=.22+Math.random()*.72,a=Math.random()*Math.PI*2;
- underDummy.position.set(x,y+h*.45,z);
- underDummy.rotation.set(Math.cos(a)*.35,a,Math.sin(a)*.35);
- underDummy.scale.set(.45+Math.random()*.35,h,.45+Math.random()*.35);
- underDummy.updateMatrix();
- const b=Math.floor(Math.random()*2);
- if(fernCounts[b]<2400)fernMeshes[b].setMatrixAt(fernCounts[b]++,underDummy.matrix);
-}
-for(let i=0;i<95;i++){
- const z=-380+Math.random()*760;
- const cx=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
- const side=Math.random()<.5?-1:1;
- const x=cx+side*(9+Math.random()*52),y=heightAt(x,z);
- const len=2.0+Math.random()*4.0;
- underDummy.position.set(x,y+.18,z);
- underDummy.rotation.set(0,Math.random()*Math.PI*2,Math.PI/2+(Math.random()-.5)*.22);
- underDummy.scale.set(.8,len,.8);underDummy.updateMatrix();
- logMesh.setMatrixAt(i,underDummy.matrix);
-}
-shrubMeshes.forEach((m,i)=>{m.count=shrubCounts[i];m.castShadow=true;m.receiveShadow=true;bankDetails.add(m)});
-fernMeshes.forEach((m,i)=>{m.count=fernCounts[i];m.castShadow=true;bankDetails.add(m)});
-saplingTrunk.count=280;saplingCanopy.count=280;logMesh.count=95;
-saplingTrunk.castShadow=true;saplingCanopy.castShadow=true;logMesh.castShadow=true;
-bankDetails.add(saplingTrunk,saplingCanopy,logMesh);
+// The imported woodland models are the only trees and shrubs in the forest.
+// Procedural low-poly shrub, fern and cone-sapling placeholders are intentionally removed.
 
 // Ground stones and collectible finds
 const stoneGeo=new THREE.DodecahedronGeometry(1,0),stoneMat=mat(0x777c70),quartzMat=new THREE.MeshStandardMaterial({color:0xd8d8c9,roughness:.35,metalness:.12});
