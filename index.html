@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.30</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.31</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -407,8 +407,15 @@ const forestLoader=new GLTFLoader();
 const forestKtx2=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
 forestLoader.setKTX2Loader(forestKtx2).setMeshoptDecoder(MeshoptDecoder);
 const forestModelUrls=[
- 'https://tevy.dev/models/european-beech/v1/lod2.glb'
+ 'https://tevy.dev/models/european-beech/v1/lod2.glb',
+ 'https://tevy.dev/models/aspen/v1/lod2.glb',
+ 'https://tevy.dev/models/grey-alder/v1/lod2.glb',
+ 'https://tevy.dev/models/scots-pine/v1/lod2.glb',
+ 'https://tevy.dev/models/bald-cypress/v1/lod2.glb',
+ 'https://tevy.dev/models/rowan/v1/lod2.glb',
+ 'https://tevy.dev/models/spooky-tree/v1/lod2.glb'
 ];
+const forestSpeciesWeights=[40,15,12,12,10,7,4];
 const forestStatus=document.createElement('div');
 forestStatus.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914cc;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none';
 forestStatus.textContent='Loading woodland models…';document.body.appendChild(forestStatus);
@@ -446,7 +453,15 @@ Promise.all(forestLoadJobs).then(models=>{
   const clearingB=Math.hypot(jx+205,jz-174);
   if((clearingA<18&&forestRand()<.88)||(clearingB<12&&forestRand()<.8))continue;
   const near=Math.hypot(jx,jz)<180;
-  const template=templates[0];
+  // Weighted species mix keeps the beech dominant while distributing
+  // conifers, multi-stem trees, wetland trees and occasional dead snags.
+  let speciesRoll=forestRand()*forestSpeciesWeights.reduce((a,b)=>a+b,0);
+  let speciesIndex=0;
+  for(;speciesIndex<forestSpeciesWeights.length-1;speciesIndex++){
+   speciesRoll-=forestSpeciesWeights[speciesIndex];
+   if(speciesRoll<0)break;
+  }
+  const template=templates[speciesIndex]||templates[0];
   const tree=template.clone(true);
   const slopeScale=THREE.MathUtils.clamp(.88+(y+5)*.009,.72,1.18);
   const sizeVariation=.66+Math.pow(forestRand(),.72)*.92;
@@ -456,7 +471,7 @@ Promise.all(forestLoadJobs).then(models=>{
   tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
   scene.add(tree);placed++;
  }
- forestStatus.textContent=(forestTemplates.length?'Loaded '+forestTemplates.length+' woodland models':'Using detailed procedural woodland')+' · '+placed+' trees';
+ forestStatus.textContent='Loaded '+forestTemplates.length+'/7 woodland species · '+placed+' trees';
  window.setTimeout(()=>forestStatus.remove(),5200);
 }).catch(error=>{console.error('Woodland setup failed',error);forestStatus.textContent='Woodland setup failed';});
 // Dense river-edge understory: shrubs, fern-like plants, young saplings and
