@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.24</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.25</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -570,8 +570,45 @@ const finds=[];for(let i=0;i<48;i++){let x=(Math.random()-.5)*worldSize*.86,z=(M
 // A few landmarks
 function rockCluster(x,z){let y=heightAt(x,z);for(let i=0;i<8;i++){let r=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(0x696d65));let s=2+Math.random()*5;r.position.set(x+(Math.random()-.5)*13,y+s*.35,z+(Math.random()-.5)*13);r.scale.set(s,s*.7,s*.8);r.rotation.y=Math.random()*3;r.castShadow=true;r.receiveShadow=true;scene.add(r)}}
 rockCluster(-180,110);rockCluster(230,-190);rockCluster(90,280);
-// Player capsule-like simple explorer
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.05,4,8),mat(0x6f5940));body.position.y=1.15;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat(0xb68e6b));head.position.y=2.05;player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.35),mat(0x35483b));pack.position.set(0,1.25,-.42);player.add(pack);scene.add(player);
+// Player character: load the supplied rigged GLB from the repository assets folder.
+const player=new THREE.Group();scene.add(player);
+const placeholder=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.05,4,8),mat(0x6f5940));body.position.y=1.15;body.castShadow=true;placeholder.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat(0xb68e6b));head.position.y=2.05;placeholder.add(head);
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.35),mat(0x35483b));pack.position.set(0,1.25,-.42);placeholder.add(pack);
+player.add(placeholder);
+let characterRoot=null,characterMixer=null,characterActions={},activeCharacterAction=null;
+const characterLoader=new GLTFLoader();
+characterLoader.load('./assets/man-base-character-rigged.glb',gltf=>{
+ characterRoot=gltf.scene;
+ characterRoot.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(characterRoot),size=bounds.getSize(new THREE.Vector3());
+ const scale=1.8/Math.max(size.y,.001);
+ characterRoot.scale.setScalar(scale);
+ characterRoot.updateMatrixWorld(true);
+ const scaledBounds=new THREE.Box3().setFromObject(characterRoot);
+ characterRoot.position.y-=scaledBounds.min.y;
+ characterRoot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ player.add(characterRoot);
+ placeholder.visible=false;
+ if(gltf.animations&&gltf.animations.length){
+  characterMixer=new THREE.AnimationMixer(characterRoot);
+  for(const clip of gltf.animations){
+   const key=clip.name.toLowerCase();
+   const action=characterMixer.clipAction(clip);
+   if(key.includes('idle'))characterActions.idle=action;
+   else if(key.includes('run'))characterActions.run=action;
+   else if(key.includes('walk'))characterActions.walk=action;
+   else if(!characterActions.idle)characterActions.idle=action;
+  }
+  activeCharacterAction=characterActions.idle||characterActions.walk||characterActions.run;
+  if(activeCharacterAction)activeCharacterAction.play();
+ }
+ forestStatus.textContent='Player model loaded · '+(gltf.animations?.length||0)+' animation clips';
+ window.setTimeout(()=>forestStatus.remove(),4200);
+},undefined,error=>{
+ console.warn('Player GLB could not be loaded. Keeping the fallback explorer.',error);
+});
 let px=0,pz=-30,py=heightAt(px,pz);player.position.set(px,py,pz);
 // yaw is the direction the explorer faces. Both camera modes use the same
 // mouse look convention; pitch controls the view in first and third person.
@@ -597,12 +634,16 @@ function cameraUpdate(){
   camera.rotation.y=yaw;
   camera.rotation.x=pitch;
  }
- body.visible=thirdPerson; head.visible=thirdPerson; pack.visible=thirdPerson;
+ placeholder.visible=thirdPerson; if(characterRoot)characterRoot.visible=thirdPerson;
 }
 function updateNearest(){nearest=null;let best=4.3;for(const f of finds){if(f.collected)continue;let d=Math.hypot(f.mesh.position.x-px,f.mesh.position.z-pz);if(d<best){best=d;nearest=f}}prompt.style.display=nearest?'block':'none';if(nearest)prompt.textContent='Press E to examine · '+nearest.name}
 function examine(){if(!nearest)return;nearest.collected=true;scene.remove(nearest.mesh);journal.unshift({name:nearest.name,description:nearest.description,kind:nearest.kind});entriesEl.innerHTML=journal.map(e=>`<div class="entry"><b>${e.name}</b><small>${e.kind}</small>${e.description}</div>`).join('');document.getElementById('count').textContent=journal.length;say('Documented: '+nearest.name);nearest=null;updateNearest()}
 function drawMap(){const c=document.getElementById('map').getContext('2d');c.clearRect(0,0,142,142);c.fillStyle='#284634';c.fillRect(0,0,142,142);c.strokeStyle='#5794a2';c.lineWidth=3;c.beginPath();for(let z=-400;z<=400;z+=5){let x=Math.sin(z*.009)*48+Math.sin(z*.021)*13;let X=71+x/800*142,Y=71+z/800*142;if(z===-400)c.moveTo(X,Y);else c.lineTo(X,Y)}c.stroke();c.fillStyle='#e8e8d5';c.beginPath();c.arc(71+px/800*142,71+pz/800*142,3.5,0,Math.PI*2);c.fill();c.strokeStyle='#9eaf91';c.lineWidth=1;c.strokeRect(1,1,140,140)}
 function loop(){requestAnimationFrame(loop);let dt=Math.min(renderer.info?0.035:.035,clock.getDelta());if(started){elapsed+=dt;
+ if(characterMixer)characterMixer.update(dt);
+ const movingNow=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
+ const nextAction=movingNow?(keys.ShiftLeft||keys.ShiftRight?(characterActions.run||characterActions.walk):(characterActions.walk||characterActions.run)):(characterActions.idle||characterActions.walk);
+ if(nextAction&&nextAction!==activeCharacterAction){nextAction.reset().fadeIn(.18).play();if(activeCharacterAction)activeCharacterAction.fadeOut(.18);activeCharacterAction=nextAction;}
  if(riverSystem.material.userData.shader)riverSystem.material.userData.shader.uniforms.uRiverTime.value=elapsed;
  for(const f of fish){
   f.t=(f.t+f.speed*dt)%1;
