@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.03</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.04</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -801,7 +801,10 @@ function cameraUpdate(){
   );
   camera.lookAt(target.clone().add(lookDirection));
  }
- placeholder.visible=thirdPerson&&!characterRoot; if(characterRoot)characterRoot.visible=thirdPerson;
+ // Keep the explorer visible in first-person so the body remains grounded
+ // in the view; the camera sits just above the character's head to avoid clipping.
+ placeholder.visible=!characterRoot;
+ if(characterRoot)characterRoot.visible=true;
 }
 function updateNearest(){nearest=null;let best=4.3;for(const f of finds){if(f.collected)continue;let d=Math.hypot(f.mesh.position.x-px,f.mesh.position.z-pz);if(d<best){best=d;nearest=f}}prompt.style.display=nearest?'block':'none';if(nearest)prompt.textContent='Press E to examine · '+nearest.name}
 function examine(){if(!nearest)return;nearest.collected=true;scene.remove(nearest.mesh);journal.unshift({name:nearest.name,description:nearest.description,kind:nearest.kind});entriesEl.innerHTML=journal.map(e=>`<div class="entry"><b>${e.name}</b><small>${e.kind}</small>${e.description}</div>`).join('');document.getElementById('count').textContent=journal.length;say('Documented: '+nearest.name);nearest=null;updateNearest()}
