@@ -572,7 +572,26 @@ characterLoader.load('./man-base-character-rigged.glb',gltf=>{
 },undefined,error=>{
  console.warn('Player GLB could not be loaded. Keeping the fallback explorer.',error);
 });
-let px=0,pz=-30,py=heightAt(px,pz);player.position.set(px,py,pz);
+// Spawn on the riverbank in the wet woodland corridor, checking nearby
+// tree trunks, landmark rocks and collectible specimens before placing player.
+function findRiverbankSpawn(){
+ for(let step=0;step<36;step++){
+  const z=-30+step*4.5;
+  const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
+  for(const side of [1,-1]){
+   for(const offset of [11.5,13,14.5,10.5]){
+    const x=riverX+side*offset;
+    const blockedByTree=treeColliders.some(c=>Math.hypot(x-c.x,z-c.z)<c.radius+1.25);
+    const blockedByRock=rockColliders.some(c=>Math.hypot(x-c.x,z-c.z)<c.radius+1.25);
+    const blockedByFind=finds.some(f=>!f.collected&&Math.hypot(x-f.mesh.position.x,z-f.mesh.position.z)<1.8);
+    if(!blockedByTree&&!blockedByRock&&!blockedByFind)return {x,z};
+   }
+  }
+ }
+ return {x:Math.sin(-30*.009)*48+Math.sin(-30*.021)*13+11.5,z:-30};
+}
+const spawnPoint=findRiverbankSpawn();
+let px=spawnPoint.x,pz=spawnPoint.z,py=heightAt(px,pz);player.position.set(px,py,pz);
 // yaw is the direction the explorer faces. Both camera modes use the same
 // mouse look convention; pitch controls the view in first and third person.
 let yaw=Math.PI, pitch=-.12, thirdPerson=true, locked=false,started=false,keys={},journal=[],nearest=null,elapsed=0;
