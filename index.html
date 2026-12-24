@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.28</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.29</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -75,6 +75,8 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 
 const container=document.getElementById('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x69777a); scene.fog=new THREE.FogExp2(0x77817f,0.00235);
@@ -402,7 +404,10 @@ for(let i=0;i<13;i++){
 // Real CC0 temperate woodland models from Dense Temperate Forest Flora.
 // Five distinct age/species silhouettes replace the placeholder procedural canopy.
 const forestLoader=new GLTFLoader();
+const forestKtx2=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
+forestLoader.setKTX2Loader(forestKtx2).setMeshoptDecoder(MeshoptDecoder);
 const forestModelUrls=[
+ 'https://tevy.dev/models/european-beech/v1/lod2.glb',
  'https://cdn.3dassets.dev/assets/28310/v1/model.glb',
  'https://cdn.3dassets.dev/assets/28313/v1/model.glb',
  'https://cdn.3dassets.dev/assets/28315/v1/model.glb',
@@ -461,14 +466,15 @@ Promise.all(forestLoadJobs).then(models=>{
   const clearingA=Math.hypot(jx-118,jz+92);
   const clearingB=Math.hypot(jx+205,jz-174);
   if((clearingA<18&&forestRand()<.88)||(clearingB<12&&forestRand()<.8))continue;
-  const template=templates[Math.floor(forestRand()*templates.length)];
+  const near=Math.hypot(jx,jz)<180;
+  const beechAvailable=forestTemplates.length>0&&forestModelUrls[0]==='https://tevy.dev/models/european-beech/v1/lod2.glb';
+  const template=near&&beechAvailable?templates[0]:templates[forestRand()<.18&&beechAvailable?0:Math.floor(forestRand()*templates.length)];
   const tree=template.clone(true);
   const slopeScale=THREE.MathUtils.clamp(.88+(y+5)*.009,.72,1.18);
   const sizeVariation=.66+Math.pow(forestRand(),.72)*.92;
   const riverScale=THREE.MathUtils.clamp((riverDist-38)/34,.58,1);
   const scale=sizeVariation*slopeScale*riverScale;
   tree.position.set(jx,y,jz);tree.rotation.y=forestRand()*Math.PI*2;tree.scale.setScalar(scale);
-  const near=Math.hypot(jx,jz)<180;
   tree.traverse(o=>{if(o.isMesh){o.castShadow=near;o.receiveShadow=near;}});
   scene.add(tree);placed++;
  }
