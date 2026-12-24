@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.00</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.41.01</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -787,10 +787,18 @@ function cameraUpdate(){
   camera.position.lerp(desired,.22);
   camera.lookAt(target);
  }else{
+  // Rebuild the first-person view from a world-space look direction.
+  // lookAt with an explicit world-up vector prevents inherited camera roll
+  // from the third-person orbit from flipping the horizon upside down.
   camera.position.copy(target);
-  camera.rotation.order='YXZ';
-  camera.rotation.y=yaw;
-  camera.rotation.x=pitch;
+  camera.up.set(0,1,0);
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const lookDirection=new THREE.Vector3(
+   Math.sin(yaw)*cp,
+   sp,
+   -Math.cos(yaw)*cp
+  );
+  camera.lookAt(target.clone().add(lookDirection));
  }
  placeholder.visible=thirdPerson&&!characterRoot; if(characterRoot)characterRoot.visible=thirdPerson;
 }
