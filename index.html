@@ -634,7 +634,7 @@ function cameraUpdate(){
   camera.rotation.y=yaw;
   camera.rotation.x=pitch;
  }
- placeholder.visible=thirdPerson; if(characterRoot)characterRoot.visible=thirdPerson;
+ placeholder.visible=thirdPerson&&!characterRoot; if(characterRoot)characterRoot.visible=thirdPerson;
 }
 function updateNearest(){nearest=null;let best=4.3;for(const f of finds){if(f.collected)continue;let d=Math.hypot(f.mesh.position.x-px,f.mesh.position.z-pz);if(d<best){best=d;nearest=f}}prompt.style.display=nearest?'block':'none';if(nearest)prompt.textContent='Press E to examine · '+nearest.name}
 function examine(){if(!nearest)return;nearest.collected=true;scene.remove(nearest.mesh);journal.unshift({name:nearest.name,description:nearest.description,kind:nearest.kind});entriesEl.innerHTML=journal.map(e=>`<div class="entry"><b>${e.name}</b><small>${e.kind}</small>${e.description}</div>`).join('');document.getElementById('count').textContent=journal.length;say('Documented: '+nearest.name);nearest=null;updateNearest()}
