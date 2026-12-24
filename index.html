@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.12</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.13</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -635,8 +635,7 @@ Promise.all(understoryAssets.map(loadUnderstoryAsset)).then(results=>{
     x=cx+clusterX*4.0;z=cz+clusterZ*4.0;
     const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
     riverDist=Math.abs(x-riverX);y=heightAt(x,z);tries++;
-   }while(tries<12&&((asset.zone==='moss'?riverDist>25:riverDist<13)||y<waterLevel+1));
-   if(y<waterLevel+1)continue;
+   }while(tries<12&&(asset.zone==='moss'?riverDist>25:riverDist<13));
    if(asset.zone==='moss'&&riverDist>25)continue;
    if(asset.zone!=='moss'&&riverDist<13)continue;
    const instance=template.clone(true);
