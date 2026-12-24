@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.34</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.35</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -112,26 +112,33 @@ const groundMat=mat(0x56744a), waterMat=new THREE.MeshStandardMaterial({color:0x
 const worldSize=800, seg=320, heights=new Float32Array((seg+1)*(seg+1));
 function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
 function smoothNoise(x,z,scale){let ix=Math.floor(x/scale),iz=Math.floor(z/scale),fx=(x/scale)-ix,fz=(z/scale)-iz;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),fx),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),fx),fz)}
-function makeGroundTexture(){
- const size=1024,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
- const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size),data=img.data;
- for(let py=0;py<size;py++)for(let px=0;px<size;px++){
-  const x=px/size*34,z=py/size*34;
-  const broad=smoothNoise(x+18,z-7,7),mid=smoothNoise(x-3,z+11,2.1),small=smoothNoise(x+31,z-19,.42);
-  const grain=hash(px+971,py-417);
-  const dirt=THREE.MathUtils.clamp((broad*.48+mid*.38+small*.14-.63)*4.2,0,1);
-  const shade=(broad-.5)*19+(mid-.5)*17+(small-.5)*13+(grain-.5)*22;
-  const i=(py*size+px)*4;
-  data[i]=Math.max(0,Math.min(255,104+shade-dirt*27));
-  data[i+1]=Math.max(0,Math.min(255,119+shade*.92-dirt*31));
-  data[i+2]=Math.max(0,Math.min(255,78+shade*.68-dirt*24));
-  data[i+3]=255;
- }
- ctx.putImageData(img,0,0);
- const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;return tex;
-}
-const groundTexture=makeGroundTexture();
-groundMat.map=groundTexture;groundMat.bumpMap=groundTexture;groundMat.bumpScale=.075;groundMat.needsUpdate=true;
+// Real scanned forest-floor material from Poly Haven (CC0).
+// Forest Leaves 02 provides moss, leaf litter, twigs and uneven organic detail.
+const groundTextureLoader=new THREE.TextureLoader();
+const groundTextureUrl='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02';
+const configureGroundTexture=tex=>{
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.repeat.set(145,145);
+ tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ tex.needsUpdate=true;
+ return tex;
+};
+groundTextureLoader.load(groundTextureUrl+'_diff_1k.jpg',tex=>{
+ tex.colorSpace=THREE.SRGBColorSpace;
+ groundMat.map=configureGroundTexture(tex);
+ groundMat.needsUpdate=true;
+},undefined,()=>console.warn('Forest floor albedo texture could not be loaded.'));
+groundTextureLoader.load(groundTextureUrl+'_nor_gl_1k.jpg',tex=>{
+ groundMat.normalMap=configureGroundTexture(tex);
+ groundMat.normalScale.set(.48,.48);
+ groundMat.needsUpdate=true;
+},undefined,()=>console.warn('Forest floor normal texture could not be loaded.'));
+groundTextureLoader.load(groundTextureUrl+'_rough_1k.jpg',tex=>{
+ groundMat.roughnessMap=configureGroundTexture(tex);
+ groundMat.roughness=1;
+ groundMat.needsUpdate=true;
+},undefined,()=>console.warn('Forest floor roughness texture could not be loaded.'));
+groundMat.color.set(0xffffff);groundMat.roughness=1;groundMat.bumpMap=null;
 
 function heightAt(x,z){
  // Keep the wider landscape rolling, but soften large terrain features as
@@ -154,7 +161,7 @@ function heightAt(x,z){
 for(let iz=0;iz<=seg;iz++)for(let ix=0;ix<=seg;ix++){let x=(ix/seg-.5)*worldSize,z=(iz/seg-.5)*worldSize;heights[iz*(seg+1)+ix]=heightAt(x,z)}
 const geo=new THREE.PlaneGeometry(worldSize,worldSize,seg,seg);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;
 const groundColors=[];
-const grassA=new THREE.Color(0x71845a),grassB=new THREE.Color(0x65794f),dampGrass=new THREE.Color(0x526b4b),bareSoil=new THREE.Color(0x82765a);
+const grassA=new THREE.Color(0x59634a),grassB=new THREE.Color(0x4b5540),dampGrass=new THREE.Color(0x343f35),bareSoil=new THREE.Color(0x5a4939);
 for(let i=0;i<pos.count;i++){
  const x=pos.getX(i),z=pos.getZ(i),y=heights[i];
  pos.setY(i,y);
