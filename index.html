@@ -383,13 +383,15 @@ for(let i=0;i<4800;i++){
 }
 // Full-map forest infill: a jittered natural grid prevents empty gaps between
 // the regional forest bands while preserving the river channel and small glades.
-for(let gx=-392;gx<=392;gx+=8.5){
- for(let gz=-392;gz<=392;gz+=8.5){
-  const x=gx+(Math.random()-.5)*8.4,z=gz+(Math.random()-.5)*8.4;
+for(let gx=-395;gx<=395;gx+=5.4){
+ for(let gz=-395;gz<=395;gz+=5.4){
+  const x=gx+(Math.random()-.5)*5.2,z=gz+(Math.random()-.5)*5.2;
   const y=heightAt(x,z),riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
   if(Math.abs(x-riverX)<9.5||y<waterLevel+1)continue;
-  if(Math.random()<.08)continue;
-  const scale=.76+Math.random()*.92+Math.max(0,y)*.003;
+  // Keep occasional irregular glades, but close the broad empty grass gaps.
+  if(Math.random()<.055)continue;
+  // Wide height range creates a natural mix of young trees and mature canopy.
+  const scale=.52+Math.random()*1.18+Math.max(0,y)*.0035;
   treeData.push({x,z,y,scale,rot:Math.random()*Math.PI*2,color:Math.floor(Math.random()*4)});
  }
 }
