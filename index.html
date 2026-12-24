@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.05</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.06</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -243,7 +243,11 @@ const riverSystem=makeRiver();
 // water-worn granite sits at the water's edge; larger weathered boulders
 // are scattered through the wider woodland.
 const riverRockLoader=new GLTFLoader();
-riverRockLoader.setMeshoptDecoder(MeshoptDecoder);
+const riverRockKtx2=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
+riverRockLoader.setKTX2Loader(riverRockKtx2).setMeshoptDecoder(MeshoptDecoder);
+const rockStatus=document.createElement('div');
+rockStatus.style.cssText='position:fixed;left:50%;top:46px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914dd;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none;max-width:90vw;text-align:center';
+rockStatus.textContent='Loading river stones…';document.body.appendChild(rockStatus);
 const riverRockAssets=[
  {name:'mossy granite',url:'https://tevy.dev/models/mossy-rocks/v1/lod2.glb',count:34,min:0.8,max:1.65,zone:'moss'},
  {name:'river granite',url:'https://tevy.dev/models/granite-river-boulder/v1/lod2.glb',count:24,min:0.85,max:1.8,zone:'river'},
@@ -268,12 +272,21 @@ const rockPlacement=(zone,index)=>{
  return {x,z};
 };
 const loadRockAsset=asset=>new Promise(resolve=>{
- riverRockLoader.load(asset.url,gltf=>resolve(gltf.scene),undefined,error=>{
-  console.warn('Rock model failed to load: '+asset.name,error);resolve(null);
+ riverRockLoader.load(asset.url,gltf=>{
+  console.info('Rock model loaded: '+asset.name);
+  resolve({name:asset.name,scene:gltf.scene,error:null});
+ },undefined,error=>{
+  console.error('Rock model failed to load: '+asset.name,error);
+  resolve({name:asset.name,scene:null,error:error&&error.message?error.message:String(error)});
  });
 });
-Promise.all(riverRockAssets.map(loadRockAsset)).then(models=>{
+Promise.all(riverRockAssets.map(loadRockAsset)).then(results=>{
  let placed=0;
+ const loaded=results.filter(result=>result.scene).length;
+ const failed=results.filter(result=>!result.scene);
+ rockStatus.textContent=loaded+' of '+riverRockAssets.length+' rock types loaded';
+ if(failed.length)rockStatus.textContent+=' · failed: '+failed.map(result=>result.name).join(', ');
+ models=results.map(result=>result.scene);
  models.forEach((template,assetIndex)=>{
   if(!template)return;
   const asset=riverRockAssets[assetIndex];
@@ -300,6 +313,7 @@ Promise.all(riverRockAssets.map(loadRockAsset)).then(models=>{
    placed++;
   }
  });
+ rockStatus.textContent+=' · '+placed+' stones placed';
  console.info('Loaded '+placed+' imported rock models across river and woodland.');
 });
 // Riverbank detail: rounded stones, reeds and taller grasses are placed on
