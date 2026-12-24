@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.29</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · BUILD 3.30</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -407,12 +407,7 @@ const forestLoader=new GLTFLoader();
 const forestKtx2=new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/').detectSupport(renderer);
 forestLoader.setKTX2Loader(forestKtx2).setMeshoptDecoder(MeshoptDecoder);
 const forestModelUrls=[
- 'https://tevy.dev/models/european-beech/v1/lod2.glb',
- 'https://cdn.3dassets.dev/assets/28310/v1/model.glb',
- 'https://cdn.3dassets.dev/assets/28313/v1/model.glb',
- 'https://cdn.3dassets.dev/assets/28315/v1/model.glb',
- 'https://cdn.3dassets.dev/assets/28312/v1/model.glb',
- 'https://cdn.3dassets.dev/assets/28314/v1/model.glb'
+ 'https://tevy.dev/models/european-beech/v1/lod2.glb'
 ];
 const forestStatus=document.createElement('div');
 forestStatus.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914cc;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none';
@@ -421,28 +416,12 @@ const forestLoadJobs=forestModelUrls.map(url=>new Promise(resolve=>forestLoader.
 Promise.all(forestLoadJobs).then(models=>{
  const forestTemplates=models.filter(Boolean);
  forestTemplates.forEach(model=>model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;}}));
- const trunkMat=mat(0x59402e),barkMat=mat(0x49382b);
- const canopyMats=[mat(0x294c32),mat(0x365d38),mat(0x466b40),mat(0x587747),mat(0x71864c)];
- const fallbackTree=()=>{
-  const g=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.48,7.2,8),trunkMat);trunk.position.y=3.6;trunk.castShadow=true;g.add(trunk);
-  for(let b=0;b<7;b++){
-   const a=b*Math.PI*2/7+.3,len=1.5+Math.random()*1.2,y=3.8+Math.random()*2.4;
-   const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055,.14,len,6),barkMat);
-   branch.position.set(Math.cos(a)*len*.35,y,Math.sin(a)*len*.35);
-   branch.rotation.z=Math.cos(a)*-.72;branch.rotation.x=Math.sin(a)*.72;branch.castShadow=true;g.add(branch);
-  }
-  for(let c=0;c<9;c++){
-   const a=c*2.399,ring=.4+Math.random()*1.35;
-   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),canopyMats[c%canopyMats.length]);
-   crown.position.set(Math.cos(a)*ring,6.4+Math.random()*2.5,Math.sin(a)*ring);
-   crown.scale.set(.9+Math.random()*.7,1.05+Math.random()*.75,.85+Math.random()*.65);
-   crown.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
-  }
-  return g;
- };
- const fallbackTemplates=Array.from({length:4},fallbackTree);
- const templates=forestTemplates.length?forestTemplates:fallbackTemplates;
+ if(!forestTemplates.length){
+  forestStatus.textContent='European beech model failed to load';
+  console.error('European beech model did not load; old tree models are disabled.');
+  return;
+ }
+ const templates=forestTemplates;
  let placed=0;
  // Stable, irregular forest distribution. Broad density waves create stands,
  // gaps and overlapping canopy pockets instead of a visible planting grid.
@@ -467,8 +446,7 @@ Promise.all(forestLoadJobs).then(models=>{
   const clearingB=Math.hypot(jx+205,jz-174);
   if((clearingA<18&&forestRand()<.88)||(clearingB<12&&forestRand()<.8))continue;
   const near=Math.hypot(jx,jz)<180;
-  const beechAvailable=forestTemplates.length>0&&forestModelUrls[0]==='https://tevy.dev/models/european-beech/v1/lod2.glb';
-  const template=near&&beechAvailable?templates[0]:templates[forestRand()<.18&&beechAvailable?0:Math.floor(forestRand()*templates.length)];
+  const template=templates[0];
   const tree=template.clone(true);
   const slopeScale=THREE.MathUtils.clamp(.88+(y+5)*.009,.72,1.18);
   const sizeVariation=.66+Math.pow(forestRand(),.72)*.92;
