@@ -445,6 +445,7 @@ const fernMat=mat(0x547344),fernLightMat=mat(0x829653);
 const fernGeo=new THREE.ConeGeometry(.10,1.0,5);
 const fernMeshes=[new THREE.InstancedMesh(fernGeo,fernMat,2400),new THREE.InstancedMesh(fernGeo,fernLightMat,2400)];
 const fernCounts=[0,0];
+const trunkMat=mat(0x59402e),leafMats=[mat(0x365b35),mat(0x456b3d),mat(0x587746),mat(0x6e8750)];
 const saplingTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.11,1,5),trunkMat,280);
 const saplingCanopy=new THREE.InstancedMesh(new THREE.ConeGeometry(1.0,2.8,6),leafMats[1],280);
 const logGeo=new THREE.CylinderGeometry(.16,.22,1,7);
