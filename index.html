@@ -629,7 +629,7 @@ Promise.all(understoryAssets.map(loadUnderstoryAsset)).then(results=>{
     x=cx+clusterX*4.2;z=cz+clusterZ*4.2;
     const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
     riverDist=Math.abs(x-riverX);y=heightAt(x,z);tries++;
-   }while(tries<12&&((asset.zone==='moss'?riverDist>25:riverDist<asset.zone==='moss'?0:13)||y<waterLevel+1));
+   }while(tries<12&&((asset.zone==='moss'?riverDist>25:riverDist<13)||y<waterLevel+1));
    if(y<waterLevel+1)continue;
    if(asset.zone==='moss'&&riverDist>25)continue;
    if(asset.zone!=='moss'&&riverDist<13)continue;
