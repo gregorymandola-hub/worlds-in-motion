@@ -31,7 +31,7 @@ button:hover{background:#e0eccb}#footer{font-size:11px;color:#aebba9;margin-top:
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.10</small></div>
+<div id="brand" class="panel"><strong>UNTAMED</strong><small>FIELD EXPEDITION · VERSION 0.3.39.11</small></div>
 <div id="stats" class="panel">
  <div class="statrow"><span>Region</span><b>Temperate Wilds</b></div>
  <div class="statrow"><span>Time</span><b id="clock">08:00</b></div>
@@ -596,6 +596,8 @@ understoryLoader.setKTX2Loader(understoryKtx2).setMeshoptDecoder(MeshoptDecoder)
 const understoryStatus=document.createElement('div');
 understoryStatus.style.cssText='position:fixed;left:50%;top:72px;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#101914dd;color:#dce8d5;font:11px system-ui;z-index:4;pointer-events:none;max-width:90vw;text-align:center';
 understoryStatus.textContent='Loading forest-floor models…';document.body.appendChild(understoryStatus);
+const understoryAnchorX=Math.sin(-30*.009)*48+Math.sin(-30*.021)*13+11.5;
+const understoryAnchorZ=-30;
 const understoryAssets=[
  {name:'bracken fern',url:'https://tevy.dev/models/bracken-fern/v1/lod1.glb',count:420,min:0.82,max:1.2,zone:'forest'},
  {name:'male fern',url:'https://tevy.dev/models/male-fern/v1/lod1.glb',count:360,min:0.82,max:1.2,zone:'forest'},
@@ -624,13 +626,13 @@ Promise.all(understoryAssets.map(loadUnderstoryAsset)).then(results=>{
    let x,z,riverDist,y,tries=0;
    do{
     // Cluster placements around a few loose centres instead of an even grid.
-    const nearStart=understoryRand()<.68;
+    const nearStart=understoryRand()<.88;
     const angle=understoryRand()*Math.PI*2;
-    const radius=nearStart?Math.sqrt(understoryRand())*145:Math.sqrt(understoryRand())*365;
+    const radius=nearStart?Math.sqrt(understoryRand())*58:Math.sqrt(understoryRand())*365;
     const clusterX=(understoryRand()*2-1),clusterZ=(understoryRand()*2-1);
-    const cx=nearStart?Math.cos(angle)*radius:(understoryRand()-.5)*730;
-    const cz=nearStart?-30+Math.sin(angle)*radius:(understoryRand()-.5)*730;
-    x=cx+clusterX*5.5;z=cz+clusterZ*5.5;
+    const cx=nearStart?understoryAnchorX+Math.cos(angle)*radius:(understoryRand()-.5)*730;
+    const cz=nearStart?understoryAnchorZ+Math.sin(angle)*radius:(understoryRand()-.5)*730;
+    x=cx+clusterX*3.2;z=cz+clusterZ*3.2;
     const riverX=Math.sin(z*.009)*48+Math.sin(z*.021)*13;
     riverDist=Math.abs(x-riverX);y=heightAt(x,z);tries++;
    }while(tries<12&&((asset.zone==='moss'?riverDist>25:riverDist<13)||y<waterLevel+1));
